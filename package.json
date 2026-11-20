@@ -1,0 +1,33 @@
+{
+  "name": "pixzora-platform",
+  "version": "1.0.0",
+  "description": "Pixzora — Full-Scale Project Management, Work Management & Customer Support SaaS Platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:client": "npm run dev --workspace=client",
+    "build:client": "npm run build --workspace=client",
+    "start:server": "npm run start --workspace=server",
+    "test": "npm run test:server && npm run test:client",
+    "test:server": "node node_modules/vitest/vitest.mjs run --root server",
+    "test:client": "node node_modules/vitest/vitest.mjs run --root client",
+    "lint": "npm run lint --workspace=server && npm run lint --workspace=client"
+  },
+  "keywords": [
+    "project-management",
+    "work-management",
+    "customer-support",
+    "agile",
+    "jira-alternative",
+    "clickup-alternative",
+    "saas"
+  ],
+  "author": "Pixzora Engineering Team",
+  "license": "UNLICENSED"
+}

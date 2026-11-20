@@ -1,0 +1,106 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  FolderGit2, 
+  LifeBuoy, 
+  Clock, 
+  AlertCircle, 
+  CheckCircle, 
+  ArrowUpRight,
+  TrendingUp,
+  Activity
+} from 'lucide-react';
+import { ApiClient } from '../services/apiClient.js';
+
+export const InternalDashboardPage = () => {
+  const [healthData, setHealthData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    ApiClient.get('/health/ready')
+      .then((res) => setHealthData(res.data))
+      .catch((err) => console.error('Health fetch failed:', err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const stats = [
+    { title: 'Active Projects', value: '12', change: '+2 this month', icon: FolderGit2, color: 'text-indigo-600 bg-indigo-50' },
+    { title: 'Customer Tickets', value: '28', change: '4 awaiting review', icon: LifeBuoy, color: 'text-amber-600 bg-amber-50' },
+    { title: 'Customer Accounts', value: '8', change: '1 pending approval', icon: Users, color: 'text-emerald-600 bg-emerald-50' },
+    { title: 'Sprint Velocity', value: '44 pts', change: '+8% vs last sprint', icon: TrendingUp, color: 'text-blue-600 bg-blue-50' },
+  ];
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Page Title & Quick Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Executive Operations Dashboard</h1>
+          <p className="text-sm text-slate-500 mt-1">Cross-project health, team workload, and customer SLA monitoring.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition">
+            + New Project
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, i) => {
+          const Icon = stat.icon;
+          return (
+            <div key={i} className="p-5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-start justify-between">
+              <div>
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{stat.title}</span>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</div>
+                <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                  <span className="text-emerald-600 font-medium">{stat.change}</span>
+                </div>
+              </div>
+              <div className={`p-3 rounded-lg ${stat.color}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Backend & Database Health Status Card */}
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+          <div className="flex items-center gap-2">
+            <Activity className="w-5 h-5 text-brand-600" />
+            <h2 className="font-semibold text-slate-900">Platform Core Health & Diagnostic Status</h2>
+          </div>
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
+            healthData?.status === 'UP' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+          }`}>
+            <span className={`w-2 h-2 rounded-full ${healthData?.status === 'UP' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+            {healthData?.status || (loading ? 'Checking...' : 'Degraded')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="p-3 bg-slate-50 rounded-lg">
+            <div className="text-xs text-slate-500">API Gateway</div>
+            <div className="font-semibold text-slate-800 mt-1">Operational (HTTP / HTTPS)</div>
+            <div className="text-xs text-slate-400 mt-0.5">Uptime: {healthData?.uptimeSeconds || 0}s</div>
+          </div>
+          <div className="p-3 bg-slate-50 rounded-lg">
+            <div className="text-xs text-slate-500">Database Connection</div>
+            <div className="font-semibold text-slate-800 mt-1">
+              {healthData?.dependencies?.database?.state || 'Checking MongoDB...'}
+            </div>
+            <div className="text-xs text-slate-400 mt-0.5">Pool: 50 max connections</div>
+          </div>
+          <div className="p-3 bg-slate-50 rounded-lg">
+            <div className="text-xs text-slate-500">Node Runtime</div>
+            <div className="font-semibold text-slate-800 mt-1">{healthData?.system?.nodeVersion || 'v22.x'}</div>
+            <div className="text-xs text-slate-400 mt-0.5">Heap: {healthData?.system?.memoryUsageMb?.heapUsed || '0'} MB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
