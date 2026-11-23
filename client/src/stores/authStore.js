@@ -1,16 +1,8 @@
 import { create } from 'zustand';
 
 export const useAuthStore = create((set) => ({
-  user: {
-    id: 'usr_dev_admin',
-    firstName: 'Alex',
-    lastName: 'Morgan',
-    email: 'admin@pixzora.com',
-    userType: 'INTERNAL', // 'INTERNAL' | 'CUSTOMER'
-    globalRole: 'SUPER_ADMIN',
-    organisationName: 'Pixzora HQ',
-  },
-  isAuthenticated: true,
+  user: null,
+  isAuthenticated: false,
   setUser: (user) => set({ user, isAuthenticated: Boolean(user) }),
   logout: () => set({ user: null, isAuthenticated: false }),
   switchWorkspaceType: (type) =>
@@ -20,7 +12,6 @@ export const useAuthStore = create((set) => ({
             ...state.user,
             userType: type,
             globalRole: type === 'CUSTOMER' ? 'CUSTOMER_OWNER' : 'SUPER_ADMIN',
-            organisationName: type === 'CUSTOMER' ? 'Acme Global Corp' : 'Pixzora HQ',
           }
         : null,
     })),

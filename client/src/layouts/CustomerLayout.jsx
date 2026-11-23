@@ -8,12 +8,13 @@ import {
   Bell, 
   ArrowRightLeft,
   CheckCircle2,
-  ExternalLink
+  ExternalLink,
+  LogOut
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore.js';
 
 export const CustomerLayout = () => {
-  const { user, switchWorkspaceType } = useAuthStore();
+  const { user, logout, switchWorkspaceType } = useAuthStore();
   const navigate = useNavigate();
 
   const navItems = [
@@ -103,14 +104,34 @@ export const CustomerLayout = () => {
 
             <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
               <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-medium flex items-center justify-center text-xs shadow-inner">
-                {user?.firstName?.[0] || 'C'}
+                {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'C'}
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-semibold text-slate-900">
-                  {user?.firstName} {user?.lastName}
+                  {user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : 'Guest Client'}
                 </div>
-                <div className="text-[11px] text-slate-500">Client Contact</div>
+                <div className="text-[11px] text-slate-500">{user?.email || 'Client Contact'}</div>
               </div>
+
+              {user ? (
+                <button
+                  onClick={() => {
+                    logout();
+                    navigate('/login');
+                  }}
+                  title="Sign out"
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ml-1"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/login')}
+                  className="text-xs font-medium text-emerald-600 hover:underline ml-2"
+                >
+                  Sign In
+                </button>
+              )}
             </div>
           </div>
         </header>

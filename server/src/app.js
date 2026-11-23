@@ -12,6 +12,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 
 // Route imports
 import { healthRoutes } from './modules/health/health.routes.js';
+import { projectRoutes } from './modules/projects/project.routes.js';
 
 export const createApp = (extraMiddleware = null) => {
   const app = express();
@@ -69,6 +70,7 @@ export const createApp = (extraMiddleware = null) => {
   // 4. API Domain Routes
   const apiRouter = express.Router();
   apiRouter.use('/health', healthRoutes);
+  apiRouter.use('/projects', projectRoutes);
 
   app.use(env.API_PREFIX, apiRouter);
 

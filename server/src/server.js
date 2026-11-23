@@ -27,6 +27,15 @@ const startServer = async () => {
     const server = http.createServer(app);
 
     // 3. Start Listening
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        logger.error(`Port ${env.PORT} is already in use by another process. Kill the process running on port ${env.PORT} or set PORT=5001 in .env.`);
+      } else {
+        logger.error('HTTP server encountered an error:', { error: err.message });
+      }
+      process.exit(1);
+    });
+
     server.listen(env.PORT, env.HOST, () => {
       logger.info(`Pixzora API Server listening on http://${env.HOST}:${env.PORT}${env.API_PREFIX} [${env.NODE_ENV}]`);
     });

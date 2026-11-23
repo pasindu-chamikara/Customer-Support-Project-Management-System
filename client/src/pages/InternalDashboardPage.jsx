@@ -11,23 +11,38 @@ import {
   Activity
 } from 'lucide-react';
 import { ApiClient } from '../services/apiClient.js';
+import { CreateProjectModal } from '../components/CreateProjectModal.jsx';
 
 export const InternalDashboardPage = () => {
   const [healthData, setHealthData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [projectCount, setProjectCount] = useState(0);
 
   useEffect(() => {
     ApiClient.get('/health/ready')
       .then((res) => setHealthData(res.data))
       .catch((err) => console.error('Health fetch failed:', err))
       .finally(() => setLoading(false));
+
+    ApiClient.get('/projects')
+      .then((res) => {
+        if (res.data && Array.isArray(res.data)) {
+          setProjectCount(res.data.length);
+        }
+      })
+      .catch(() => {});
   }, []);
 
+  const handleProjectCreated = (newProject) => {
+    setProjectCount((prev) => prev + 1);
+  };
+
   const stats = [
-    { title: 'Active Projects', value: '12', change: '+2 this month', icon: FolderGit2, color: 'text-indigo-600 bg-indigo-50' },
-    { title: 'Customer Tickets', value: '28', change: '4 awaiting review', icon: LifeBuoy, color: 'text-amber-600 bg-amber-50' },
-    { title: 'Customer Accounts', value: '8', change: '1 pending approval', icon: Users, color: 'text-emerald-600 bg-emerald-50' },
-    { title: 'Sprint Velocity', value: '44 pts', change: '+8% vs last sprint', icon: TrendingUp, color: 'text-blue-600 bg-blue-50' },
+    { title: 'Active Projects', value: String(projectCount), change: 'Tracked in workspace', icon: FolderGit2, color: 'text-indigo-600 bg-indigo-50' },
+    { title: 'Customer Tickets', value: '0', change: 'No pending items', icon: LifeBuoy, color: 'text-amber-600 bg-amber-50' },
+    { title: 'Customer Accounts', value: '0', change: 'No pending reviews', icon: Users, color: 'text-emerald-600 bg-emerald-50' },
+    { title: 'Sprint Velocity', value: '0 pts', change: 'Current iteration', icon: TrendingUp, color: 'text-blue-600 bg-blue-50' },
   ];
 
   return (
@@ -39,7 +54,10 @@ export const InternalDashboardPage = () => {
           <p className="text-sm text-slate-500 mt-1">Cross-project health, team workload, and customer SLA monitoring.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition cursor-pointer"
+          >
             + New Project
           </button>
         </div>
@@ -101,6 +119,12 @@ export const InternalDashboardPage = () => {
           </div>
         </div>
       </div>
+
+      <CreateProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onProjectCreated={handleProjectCreated}
+      />
     </div>
   );
 };

@@ -1,27 +1,8 @@
-import React from 'react';
-import { LifeBuoy, AlertCircle, CheckCircle, Clock, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { LifeBuoy, AlertCircle, CheckCircle, Clock, ShieldCheck, Plus } from 'lucide-react';
 
 export const SupportPage = () => {
-  const tickets = [
-    {
-      id: 'PX-TICK-101',
-      title: 'OAuth Google Login returns 401 error in staging',
-      customer: 'Acme Global Corp',
-      priority: 'HIGH',
-      status: 'WORK_SUBMITTED',
-      assignedDev: 'David Chen',
-      reviewState: 'AWAITING_ADMIN_REVIEW',
-    },
-    {
-      id: 'PX-TICK-102',
-      title: 'PDF Invoice export missing currency symbol',
-      customer: 'Vertex Capital',
-      priority: 'MEDIUM',
-      status: 'IN_PROGRESS',
-      assignedDev: 'Sarah Jenkins',
-      reviewState: 'NONE',
-    },
-  ];
+  const [tickets, setTickets] = useState([]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -47,36 +28,44 @@ export const SupportPage = () => {
         <div className="p-4 border-b border-slate-200 font-medium text-sm text-slate-700">
           Active Support Tickets ({tickets.length})
         </div>
-        <div className="divide-y divide-slate-100">
-          {tickets.map((t) => (
-            <div key={t.id} className="p-4 hover:bg-slate-50 transition flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                    {t.id}
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
-                    {t.priority}
-                  </span>
-                  <span className="text-xs text-slate-500 font-medium">{t.customer}</span>
+        {tickets.length === 0 ? (
+          <div className="p-12 text-center">
+            <LifeBuoy className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-sm font-semibold text-slate-800">No active tickets</h3>
+            <p className="text-xs text-slate-500 mt-1">Support tickets submitted by clients will appear here for review and resolution.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {tickets.map((t) => (
+              <div key={t.id} className="p-4 hover:bg-slate-50 transition flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                      {t.id}
+                    </span>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                      {t.priority}
+                    </span>
+                    <span className="text-xs text-slate-500 font-medium">{t.customer}</span>
+                  </div>
+                  <h3 className="font-semibold text-slate-900 text-sm">{t.title}</h3>
+                  <div className="text-xs text-slate-500">Assigned: {t.assignedDev || 'Unassigned'}</div>
                 </div>
-                <h3 className="font-semibold text-slate-900 text-sm">{t.title}</h3>
-                <div className="text-xs text-slate-500">Assigned Developer: {t.assignedDev}</div>
-              </div>
 
-              <div className="flex items-center gap-3">
-                {t.reviewState === 'AWAITING_ADMIN_REVIEW' && (
-                  <span className="px-3 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-                    Awaiting Admin Sign-off
-                  </span>
-                )}
-                <button className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition">
-                  Review Ticket
-                </button>
+                <div className="flex items-center gap-3">
+                  {t.reviewState === 'AWAITING_ADMIN_REVIEW' && (
+                    <span className="px-3 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                      Awaiting Admin Sign-off
+                    </span>
+                  )}
+                  <button className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition">
+                    Review Ticket
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,6 +10,12 @@ export const connectDatabase = async (uri = env.MONGODB_URI) => {
     return mongoose.connection;
   }
 
+  // Guard against placeholder strings in .env
+  if (uri.includes('<') || uri.includes('>')) {
+    logger.warn('MONGODB_URI contains placeholder tags (e.g. <CLUSTER_HOSTNAME>). Please provide your actual MongoDB cluster host.');
+    return null;
+  }
+
   try {
     const conn = await mongoose.connect(uri, {
       maxPoolSize: env.MONGODB_MAX_POOL_SIZE,
