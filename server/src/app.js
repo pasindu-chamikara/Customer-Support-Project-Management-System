@@ -15,6 +15,7 @@ import { healthRoutes } from './modules/health/health.routes.js';
 import { projectRoutes } from './modules/projects/project.routes.js';
 import { roleRoutes } from './modules/roles/roles.routes.js';
 import { userRoutes } from './modules/users/user.routes.js';
+import { workspaceRoutes } from './modules/workspaces/workspace.routes.js';
 
 export const createApp = (extraMiddleware = null) => {
   const app = express();
@@ -75,6 +76,7 @@ export const createApp = (extraMiddleware = null) => {
   apiRouter.use('/projects', projectRoutes);
   apiRouter.use('/roles', roleRoutes);
   apiRouter.use('/users', userRoutes);
+  apiRouter.use('/workspaces', workspaceRoutes);
 
   app.use(env.API_PREFIX, apiRouter);
 
