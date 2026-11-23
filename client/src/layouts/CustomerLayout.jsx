@@ -18,12 +18,17 @@ export const CustomerLayout = () => {
   const navigate = useNavigate();
 
   const navItems = [
-    { label: 'Client Overview', path: '/portal/dashboard', icon: LayoutDashboard },
-    { label: 'Authorised Projects', path: '/portal/projects', icon: FolderKanban },
-    { label: 'Support & Tickets', path: '/portal/support', icon: LifeBuoy },
-    { label: 'Deliverables & Sign-Offs', path: '/portal/deliverables', icon: CheckCircle2 },
-    { label: 'Shared Documents', path: '/portal/documents', icon: FileText },
+    { label: 'Client Overview', path: '/client/dashboard', icon: LayoutDashboard },
+    { label: 'Authorised Projects', path: '/client/projects', icon: FolderKanban },
+    { label: 'Support & Tickets', path: '/client/support', icon: LifeBuoy },
+    { label: 'Deliverables & Sign-Offs', path: '/client/deliverables', icon: CheckCircle2 },
+    { label: 'Shared Documents', path: '/client/documents', icon: FileText },
   ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/client/login');
+  };
 
   return (
     <div className="flex h-screen bg-slate-100 overflow-hidden font-sans">
@@ -48,7 +53,7 @@ export const CustomerLayout = () => {
         {/* Customer Organisation Identity */}
         <div className="px-4 py-3 mx-3 my-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40">
           <div className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Client Organisation</div>
-          <div className="text-sm font-medium text-white truncate">{user?.organisationName || 'Acme Global Corp'}</div>
+          <div className="text-sm font-medium text-white truncate">{user?.companyName || user?.organisationName || 'Partner Organisation'}</div>
           <div className="text-xs text-slate-400 font-mono mt-0.5">{user?.globalRole}</div>
         </div>
 
@@ -61,82 +66,65 @@ export const CustomerLayout = () => {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                      : 'text-slate-400 hover:bg-slate-900 hover:text-white'
                   }`
                 }
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Switcher Back to Internal */}
-        <div className="p-3 border-t border-slate-800 bg-slate-900/40 space-y-2">
-          <button
-            onClick={() => {
-              switchWorkspaceType('INTERNAL');
-              navigate('/app/dashboard');
-            }}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-md border border-slate-700 transition"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Switch to Internal Hub</span>
-          </button>
+        {/* User Identity & Logout */}
+        <div className="p-4 border-t border-slate-800/80 bg-slate-900/40">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                {user?.firstName?.[0] || 'C'}
+              </div>
+              <div className="truncate">
+                <div className="text-xs font-semibold text-white truncate">
+                  {user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : 'Client Partner'}
+                </div>
+                <div className="text-[11px] text-slate-400 truncate">{user?.email}</div>
+              </div>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              title="Sign Out of Client Portal"
+              className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Viewport */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-10">
-          <div className="text-sm font-medium text-slate-900">
-            Customer Collaboration Portal
+      {/* Main Body */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Top Header */}
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 z-10 shrink-0">
+          <div>
+            <h1 className="text-base font-bold text-slate-800">Client Collaboration Portal</h1>
+            <p className="text-xs text-slate-500">Live deliverables, SLA support, and verified project progress.</p>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
-              <Bell className="w-5 h-5" />
+          <div className="flex items-center gap-3">
+            <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg relative">
+              <Bell className="w-4 h-4" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500 absolute top-2 right-2 ring-2 ring-white"></span>
             </button>
-
-            <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-medium flex items-center justify-center text-xs shadow-inner">
-                {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'C'}
-              </div>
-              <div className="text-left hidden sm:block">
-                <div className="text-xs font-semibold text-slate-900">
-                  {user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : 'Guest Client'}
-                </div>
-                <div className="text-[11px] text-slate-500">{user?.email || 'Client Contact'}</div>
-              </div>
-
-              {user ? (
-                <button
-                  onClick={() => {
-                    logout();
-                    navigate('/login');
-                  }}
-                  title="Sign out"
-                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ml-1"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => navigate('/login')}
-                  className="text-xs font-medium text-emerald-600 hover:underline ml-2"
-                >
-                  Sign In
-                </button>
-              )}
-            </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 bg-slate-50">
+        {/* Dynamic Outlet */}
+        <main className="flex-1 overflow-y-auto p-8">
           <Outlet />
         </main>
       </div>

@@ -24,7 +24,7 @@ export const WorkspaceSwitcher = ({ currentWorkspaceName = 'Pixzora Core' }) => 
             P
           </div>
           <div className="truncate">
-            <div className="text-xs font-semibold text-white truncate">{user?.organisationName || currentWorkspaceName}</div>
+            <div className="text-xs font-semibold text-white truncate">{user?.companyName || user?.organisationName || currentWorkspaceName}</div>
             <div className="text-[10px] text-slate-400 font-mono capitalize">{user?.userType?.toLowerCase() || 'internal'} workspace</div>
           </div>
         </div>
@@ -46,10 +46,10 @@ export const WorkspaceSwitcher = ({ currentWorkspaceName = 'Pixzora Core' }) => 
                   setIsOpen(false);
                   if (ws.type === 'CUSTOMER') {
                     switchWorkspaceType('CUSTOMER');
-                    navigate('/portal/dashboard');
+                    navigate('/client/dashboard');
                   } else {
                     switchWorkspaceType('INTERNAL');
-                    navigate('/app/dashboard');
+                    navigate('/staff/dashboard');
                   }
                 }}
                 className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left"
@@ -58,7 +58,10 @@ export const WorkspaceSwitcher = ({ currentWorkspaceName = 'Pixzora Core' }) => 
                   <Building2 className="w-3.5 h-3.5 text-brand-400" />
                   <span>{ws.name}</span>
                 </div>
-                {user?.userType === ws.type && <Check className="w-3.5 h-3.5 text-brand-400" />}
+                {((ws.type === 'CUSTOMER' && user?.userType === 'CUSTOMER') ||
+                  (ws.type === 'HOST' && user?.userType !== 'CUSTOMER')) && (
+                  <Check className="w-3.5 h-3.5 text-brand-400" />
+                )}
               </button>
             ))}
           </div>

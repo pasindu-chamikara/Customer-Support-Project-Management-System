@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import App from '../src/App.jsx';
 
 describe('ClickUp-Inspired Workspace AppShell', () => {
   it('renders primary 16 destinations and workspace tree', async () => {
     render(
-      <BrowserRouter>
+      <MemoryRouter initialEntries={['/app/dashboard']}>
         <App />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     // Primary sidebar brand

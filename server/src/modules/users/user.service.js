@@ -1,9 +1,10 @@
+import bcrypt from 'bcryptjs';
 import { userRepository } from './user.repository.js';
 import { SYSTEM_ROLES } from '../roles/roles.constants.js';
 import { ApiError } from '../../utils/apiError.js';
 
 export class UserService {
-  async getAllUsers(filters) {
+  async getAllUsers(filters = {}) {
     return await userRepository.findAll(filters);
   }
 
@@ -23,11 +24,20 @@ export class UserService {
 
     // Verify role is valid
     const validRoles = SYSTEM_ROLES.map((r) => r.code);
-    if (!validRoles.includes(data.globalRole)) {
+    if (data.globalRole && !validRoles.includes(data.globalRole)) {
       throw ApiError.badRequest(`Invalid role '${data.globalRole}'.`, 'INVALID_ROLE');
     }
 
-    return await userRepository.create(data);
+    let passwordHash = data.passwordHash;
+    if (!passwordHash) {
+      const plainPassword = data.password || Math.random().toString(36).slice(-10);
+      passwordHash = await bcrypt.hash(plainPassword, 10);
+    }
+
+    return await userRepository.create({
+      ...data,
+      passwordHash,
+    });
   }
 
   async updateUserRole(userId, newRole) {
@@ -40,6 +50,26 @@ export class UserService {
     if (!updated) {
       throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
     }
+    return updated;
+  }
+
+  async approveUser(userId, approvedById = null) {
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
+    }
+
+    const updated = await userRepository.updateStatus(userId, 'ACTIVE', approvedById);
+    return updated;
+  }
+
+  async rejectUser(userId) {
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
+    }
+
+    const updated = await userRepository.updateStatus(userId, 'SUSPENDED');
     return updated;
   }
 }

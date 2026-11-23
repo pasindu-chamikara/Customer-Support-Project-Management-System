@@ -6,8 +6,11 @@ const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().optional().default(''),
   email: z.string().email('Invalid email address'),
+  password: z.string().optional(),
   globalRole: z.string().min(1, 'Role selection is required'),
   department: z.string().optional().default('Engineering'),
+  companyName: z.string().optional().default(''),
+  userType: z.enum(['INTERNAL', 'CUSTOMER']).optional().default('INTERNAL'),
 });
 
 const updateRoleSchema = z.object({
@@ -17,8 +20,8 @@ const updateRoleSchema = z.object({
 export class UserController {
   getAll = async (req, res, next) => {
     try {
-      const { search, role } = req.query;
-      const users = await userService.getAllUsers({ search, role });
+      const { search, role, status, userType } = req.query;
+      const users = await userService.getAllUsers({ search, role, status, userType });
       return sendSuccess(res, {
         statusCode: 200,
         message: 'Users retrieved successfully',
@@ -50,6 +53,35 @@ export class UserController {
       return sendSuccess(res, {
         statusCode: 200,
         message: `User role updated to ${globalRole} successfully`,
+        data: user,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  approve = async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const adminId = req.user?.sub || req.user?.id || null;
+      const user = await userService.approveUser(id, adminId);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: 'Customer account approved successfully',
+        data: user,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  reject = async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const user = await userService.rejectUser(id);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: 'Customer account status updated to suspended',
         data: user,
       });
     } catch (err) {

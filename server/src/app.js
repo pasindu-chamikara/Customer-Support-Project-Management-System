@@ -11,6 +11,7 @@ import { notFoundHandler } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 // Route imports
+import { authRoutes } from './modules/auth/auth.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { projectRoutes } from './modules/projects/project.routes.js';
 import { roleRoutes } from './modules/roles/roles.routes.js';
@@ -72,6 +73,7 @@ export const createApp = (extraMiddleware = null) => {
 
   // 4. API Domain Routes
   const apiRouter = express.Router();
+  apiRouter.use('/auth', authRoutes);
   apiRouter.use('/health', healthRoutes);
   apiRouter.use('/projects', projectRoutes);
   apiRouter.use('/roles', roleRoutes);

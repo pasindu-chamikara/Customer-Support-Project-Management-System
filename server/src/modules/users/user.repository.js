@@ -5,45 +5,56 @@ import { getDatabaseStatus } from '../../config/database.js';
 const memoryUsers = [];
 
 export class UserRepository {
-  async findAll({ search = '', role = null } = {}) {
+  async findAll({ search = '', role = null, status = null, userType = null } = {}) {
     const isDbConnected = getDatabaseStatus().isConnected;
 
     if (isDbConnected) {
       const query = {};
       if (role) query.globalRole = role;
+      if (status) query.status = status;
+      if (userType) query.userType = userType;
       if (search) {
         query.$or = [
           { firstName: { $regex: search, $options: 'i' } },
           { lastName: { $regex: search, $options: 'i' } },
           { email: { $regex: search, $options: 'i' } },
+          { companyName: { $regex: search, $options: 'i' } },
         ];
       }
-      return await User.find(query).sort({ createdAt: -1 });
+      return await User.find(query).select('-passwordHash').sort({ createdAt: -1 });
     }
 
-    return memoryUsers.filter((u) => {
-      if (role && u.globalRole !== role) return false;
-      if (search) {
-        const term = search.toLowerCase();
-        return (
-          u.firstName?.toLowerCase().includes(term) ||
-          u.lastName?.toLowerCase().includes(term) ||
-          u.email?.toLowerCase().includes(term)
-        );
-      }
-      return true;
-    });
+    return memoryUsers
+      .filter((u) => {
+        if (role && u.globalRole !== role) return false;
+        if (status && u.status !== status) return false;
+        if (userType && u.userType !== userType) return false;
+        if (search) {
+          const term = search.toLowerCase();
+          return (
+            u.firstName?.toLowerCase().includes(term) ||
+            u.lastName?.toLowerCase().includes(term) ||
+            u.email?.toLowerCase().includes(term) ||
+            u.companyName?.toLowerCase().includes(term)
+          );
+        }
+        return true;
+      })
+      .map(({ passwordHash, ...rest }) => rest);
   }
 
   async findById(id) {
     const isDbConnected = getDatabaseStatus().isConnected;
     if (isDbConnected) {
-      return await User.findById(id);
+      return await User.findById(id).select('-passwordHash');
     }
-    return memoryUsers.find((u) => u.id === id || u._id === id) || null;
+    const u = memoryUsers.find((x) => x.id === id || x._id === id);
+    if (!u) return null;
+    const { passwordHash, ...rest } = u;
+    return rest;
   }
 
-  async findByEmail(email) {
+  async findByEmailWithPassword(email) {
     const isDbConnected = getDatabaseStatus().isConnected;
     if (isDbConnected) {
       return await User.findOne({ email: email.toLowerCase() });
@@ -51,11 +62,25 @@ export class UserRepository {
     return memoryUsers.find((u) => u.email.toLowerCase() === email.toLowerCase()) || null;
   }
 
+  async findByEmail(email) {
+    const isDbConnected = getDatabaseStatus().isConnected;
+    if (isDbConnected) {
+      return await User.findOne({ email: email.toLowerCase() }).select('-passwordHash');
+    }
+    const u = memoryUsers.find((x) => x.email.toLowerCase() === email.toLowerCase());
+    if (!u) return null;
+    const { passwordHash, ...rest } = u;
+    return rest;
+  }
+
   async create(data) {
     const isDbConnected = getDatabaseStatus().isConnected;
     if (isDbConnected) {
       const doc = new User(data);
-      return await doc.save();
+      const saved = await doc.save();
+      const obj = saved.toObject();
+      delete obj.passwordHash;
+      return obj;
     }
 
     const newUser = {
@@ -66,20 +91,42 @@ export class UserRepository {
       createdAt: new Date().toISOString(),
     };
     memoryUsers.unshift(newUser);
-    return newUser;
+    const { passwordHash, ...rest } = newUser;
+    return rest;
   }
 
   async updateRole(id, newRole) {
     const isDbConnected = getDatabaseStatus().isConnected;
     if (isDbConnected) {
-      return await User.findByIdAndUpdate(id, { globalRole: newRole }, { new: true });
+      return await User.findByIdAndUpdate(id, { globalRole: newRole }, { new: true }).select('-passwordHash');
     }
 
     const user = memoryUsers.find((u) => u.id === id || u._id === id);
     if (user) {
       user.globalRole = newRole;
       user.updatedAt = new Date().toISOString();
-      return user;
+      const { passwordHash, ...rest } = user;
+      return rest;
+    }
+    return null;
+  }
+
+  async updateStatus(id, newStatus, approvedById = null) {
+    const isDbConnected = getDatabaseStatus().isConnected;
+    const updates = {
+      status: newStatus,
+      ...(approvedById ? { approvedBy: approvedById, approvedAt: new Date() } : {}),
+    };
+
+    if (isDbConnected) {
+      return await User.findByIdAndUpdate(id, updates, { new: true }).select('-passwordHash');
+    }
+
+    const user = memoryUsers.find((u) => u.id === id || u._id === id);
+    if (user) {
+      Object.assign(user, updates, { updatedAt: new Date().toISOString() });
+      const { passwordHash, ...rest } = user;
+      return rest;
     }
     return null;
   }

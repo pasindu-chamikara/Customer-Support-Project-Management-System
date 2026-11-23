@@ -162,7 +162,7 @@ export const GlobalHeader = ({ onToggleMobileSidebar, onOpenQuickCreate, onOpenS
                 <button
                   onClick={() => {
                     setIsProfileMenuOpen(false);
-                    navigate('/app/settings');
+                    navigate('/staff/settings');
                   }}
                   className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 rounded-lg text-left transition"
                 >
@@ -170,10 +170,10 @@ export const GlobalHeader = ({ onToggleMobileSidebar, onOpenQuickCreate, onOpenS
                 </button>
 
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     setIsProfileMenuOpen(false);
-                    logout();
-                    navigate('/login');
+                    await logout();
+                    navigate('/staff/login');
                   }}
                   className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg text-left transition"
                 >

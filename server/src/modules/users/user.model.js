@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       index: true,
     },
+    passwordHash: {
+      type: String,
+      required: true,
+    },
     firstName: {
       type: String,
       required: [true, 'First name is required'],
@@ -20,10 +24,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    companyName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     userType: {
       type: String,
       enum: ['INTERNAL', 'CUSTOMER'],
       default: 'INTERNAL',
+      index: true,
     },
     globalRole: {
       type: String,
@@ -54,8 +64,22 @@ const userSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['ACTIVE', 'INVITED', 'SUSPENDED'],
+      enum: ['ACTIVE', 'PENDING', 'INVITED', 'SUSPENDED'],
       default: 'ACTIVE',
+      index: true,
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
     },
     organisationId: {
       type: String,
