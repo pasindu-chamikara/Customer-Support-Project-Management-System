@@ -1,0 +1,47 @@
+import { userRepository } from './user.repository.js';
+import { SYSTEM_ROLES } from '../roles/roles.constants.js';
+import { ApiError } from '../../utils/apiError.js';
+
+export class UserService {
+  async getAllUsers(filters) {
+    return await userRepository.findAll(filters);
+  }
+
+  async getUserById(id) {
+    const user = await userRepository.findById(id);
+    if (!user) {
+      throw ApiError.notFound(`User with id '${id}' was not found.`, 'USER_NOT_FOUND');
+    }
+    return user;
+  }
+
+  async createUser(data) {
+    const existing = await userRepository.findByEmail(data.email);
+    if (existing) {
+      throw ApiError.conflict(`A user with email '${data.email}' already exists.`, 'DUPLICATE_EMAIL');
+    }
+
+    // Verify role is valid
+    const validRoles = SYSTEM_ROLES.map((r) => r.code);
+    if (!validRoles.includes(data.globalRole)) {
+      throw ApiError.badRequest(`Invalid role '${data.globalRole}'.`, 'INVALID_ROLE');
+    }
+
+    return await userRepository.create(data);
+  }
+
+  async updateUserRole(userId, newRole) {
+    const validRoles = SYSTEM_ROLES.map((r) => r.code);
+    if (!validRoles.includes(newRole)) {
+      throw ApiError.badRequest(`Invalid role '${newRole}'.`, 'INVALID_ROLE');
+    }
+
+    const updated = await userRepository.updateRole(userId, newRole);
+    if (!updated) {
+      throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
+    }
+    return updated;
+  }
+}
+
+export const userService = new UserService();

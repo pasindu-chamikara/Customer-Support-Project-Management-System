@@ -13,6 +13,8 @@ import { errorHandler } from './middlewares/errorHandler.js';
 // Route imports
 import { healthRoutes } from './modules/health/health.routes.js';
 import { projectRoutes } from './modules/projects/project.routes.js';
+import { roleRoutes } from './modules/roles/roles.routes.js';
+import { userRoutes } from './modules/users/user.routes.js';
 
 export const createApp = (extraMiddleware = null) => {
   const app = express();
@@ -71,6 +73,8 @@ export const createApp = (extraMiddleware = null) => {
   const apiRouter = express.Router();
   apiRouter.use('/health', healthRoutes);
   apiRouter.use('/projects', projectRoutes);
+  apiRouter.use('/roles', roleRoutes);
+  apiRouter.use('/users', userRoutes);
 
   app.use(env.API_PREFIX, apiRouter);
 

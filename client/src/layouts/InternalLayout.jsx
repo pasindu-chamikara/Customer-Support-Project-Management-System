@@ -53,8 +53,8 @@ export const InternalLayout = () => {
         {/* Tenant Scope Indicator */}
         <div className="px-4 py-3 mx-3 my-3 rounded-lg bg-slate-800/60 border border-slate-700/50">
           <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Host Workspace</div>
-          <div className="text-sm font-medium text-white truncate">{user?.organisationName || 'Pixzora HQ'}</div>
-          <div className="text-xs text-brand-400 font-mono mt-0.5">{user?.globalRole}</div>
+          <div className="text-sm font-medium text-white truncate">{user?.organisationName || 'Pixzora Workspace'}</div>
+          <div className="text-xs text-brand-400 font-mono mt-0.5 font-semibold">{user?.globalRole || 'SUPER_ADMIN'}</div>
         </div>
 
         {/* Navigation Links */}
@@ -116,6 +116,11 @@ export const InternalLayout = () => {
 
             {/* User Profile Pill */}
             <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+              {user && (
+                <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+                  {user.globalRole}
+                </span>
+              )}
               <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-medium flex items-center justify-center text-xs shadow-inner">
                 {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
               </div>

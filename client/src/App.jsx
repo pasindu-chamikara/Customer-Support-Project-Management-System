@@ -8,6 +8,7 @@ import { ProjectsPage } from './pages/ProjectsPage.jsx';
 import { SupportPage } from './pages/SupportPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
+import { AdminSettingsPage } from './pages/AdminSettingsPage.jsx';
 
 export default function App() {
   return (
@@ -25,7 +26,8 @@ export default function App() {
         <Route path="work-items" element={<ProjectsPage />} />
         <Route path="customers" element={<ProjectsPage />} />
         <Route path="portfolios" element={<ProjectsPage />} />
-        <Route path="settings" element={<ProjectsPage />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
+        <Route path="admin" element={<AdminSettingsPage />} />
       </Route>
 
       {/* Dedicated Customer Portal Experience */}

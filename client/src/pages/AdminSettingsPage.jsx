@@ -1,0 +1,556 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  ShieldCheck, 
+  UserCheck, 
+  Users, 
+  Plus, 
+  Search, 
+  CheckCircle2, 
+  AlertCircle, 
+  Sliders, 
+  Lock, 
+  Briefcase,
+  X,
+  Loader2,
+  Check
+} from 'lucide-react';
+import { ApiClient } from '../services/apiClient.js';
+import { useAuthStore } from '../stores/authStore.js';
+
+export const AdminSettingsPage = () => {
+  const { user, setRole } = useAuthStore();
+  const [activeTab, setActiveTab] = useState('team'); // 'team' | 'matrix' | 'workspace'
+  const [roles, setRoles] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // New member form
+  const [inviteForm, setInviteForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    globalRole: 'DEVELOPER',
+    department: 'Engineering',
+  });
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteError, setInviteError] = useState(null);
+
+  // Load roles & users from API
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [rolesRes, usersRes] = await Promise.all([
+        ApiClient.get('/roles'),
+        ApiClient.get('/users'),
+      ]);
+
+      if (rolesRes.data) setRoles(rolesRes.data);
+      if (usersRes.data) setUsers(usersRes.data);
+    } catch (err) {
+      console.error('Failed to load admin settings:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Update user role handler
+  const handleRoleChange = async (userId, newRole) => {
+    try {
+      const res = await ApiClient.patch(`/users/${userId}/role`, { globalRole: newRole });
+      if (res.data) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === userId || u._id === userId ? { ...u, globalRole: newRole } : u))
+        );
+
+        // If updating the currently logged-in user, sync authStore immediately
+        if (user && (user.id === userId || user._id === userId)) {
+          setRole(newRole);
+        }
+
+        showToast(`Role updated to ${newRole} successfully`);
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to update role', true);
+    }
+  };
+
+  // Add new member handler
+  const handleAddMember = async (e) => {
+    e.preventDefault();
+    setInviteLoading(true);
+    setInviteError(null);
+
+    try {
+      const res = await ApiClient.post('/users', inviteForm);
+      if (res.data) {
+        setUsers((prev) => [res.data, ...prev]);
+        setIsInviteModalOpen(false);
+        setInviteForm({
+          firstName: '',
+          lastName: '',
+          email: '',
+          globalRole: 'DEVELOPER',
+          department: 'Engineering',
+        });
+        showToast(`Team member ${res.data.firstName} added with role ${res.data.globalRole}`);
+      }
+    } catch (err) {
+      setInviteError(err.message || 'Failed to add member');
+    } finally {
+      setInviteLoading(false);
+    }
+  };
+
+  const showToast = (msg, isError = false) => {
+    setToastMessage({ text: msg, isError });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const filteredUsers = users.filter((u) => {
+    if (!search) return true;
+    const term = search.toLowerCase();
+    return (
+      u.firstName?.toLowerCase().includes(term) ||
+      u.lastName?.toLowerCase().includes(term) ||
+      u.email?.toLowerCase().includes(term) ||
+      u.globalRole?.toLowerCase().includes(term)
+    );
+  });
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          className={`p-4 rounded-xl border flex items-center gap-3 shadow-md animate-in fade-in duration-200 ${
+            toastMessage.isError
+              ? 'bg-rose-50 border-rose-200 text-rose-900'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          }`}
+        >
+          {toastMessage.isError ? (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          )}
+          <span className="text-sm font-medium">{toastMessage.text}</span>
+        </div>
+      )}
+
+      {/* Header and Live Role Simulator Banner */}
+      <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <ShieldCheck className="w-5 h-5 text-brand-400" />
+            <span className="text-xs font-semibold tracking-wider uppercase text-brand-300 font-mono">
+              Administration & Access Control
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Staff Roles & RBAC Governance</h1>
+          <p className="text-slate-400 text-sm mt-1 max-w-xl">
+            Select and assign staff roles across Engineering, QA, Project Management, and Customer Support.
+          </p>
+        </div>
+
+        {/* Live Admin Role Switcher / Simulator */}
+        <div className="bg-slate-800/80 border border-slate-700 p-4 rounded-xl">
+          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+            Act As / Simulate Role
+          </label>
+          <div className="flex items-center gap-2">
+            <select
+              value={user?.globalRole || 'SUPER_ADMIN'}
+              onChange={(e) => {
+                setRole(e.target.value);
+                showToast(`Switched active view to ${e.target.value}`);
+              }}
+              className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-brand-300 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              {roles.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="border-b border-slate-200 flex items-center gap-6 text-sm font-medium text-slate-500">
+        <button
+          onClick={() => setActiveTab('team')}
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+            activeTab === 'team'
+              ? 'border-brand-600 text-brand-600 font-semibold'
+              : 'border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Team & Staff Role Assignment</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('matrix')}
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+            activeTab === 'matrix'
+              ? 'border-brand-600 text-brand-600 font-semibold'
+              : 'border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Lock className="w-4 h-4" />
+          <span>Role Permissions Matrix</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('workspace')}
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+            activeTab === 'workspace'
+              ? 'border-brand-600 text-brand-600 font-semibold'
+              : 'border-transparent hover:text-slate-800'
+          }`}
+        >
+          <Sliders className="w-4 h-4" />
+          <span>Workspace Preferences</span>
+        </button>
+      </div>
+
+      {/* TAB 1: Team & Staff Role Assignment */}
+      {activeTab === 'team' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search team by name, email, or role..."
+                className="pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none w-72"
+              />
+            </div>
+
+            <button
+              onClick={() => setIsInviteModalOpen(true)}
+              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Staff Member</span>
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th className="py-3 px-4">Member Name & Email</th>
+                  <th className="py-3 px-4">Department</th>
+                  <th className="py-3 px-4">Assigned Role</th>
+                  <th className="py-3 px-4">Role Quick Select</th>
+                  <th className="py-3 px-4 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {/* Active user row if present */}
+                {user && (
+                  <tr className="bg-brand-50/40 hover:bg-brand-50/70 transition">
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-medium flex items-center justify-center text-xs shadow-sm">
+                          {user.firstName?.[0] || 'U'}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-slate-900 flex items-center gap-2">
+                            <span>{user.firstName} {user.lastName}</span>
+                            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-brand-200 text-brand-800">
+                              You
+                            </span>
+                          </div>
+                          <div className="text-xs text-slate-500">{user.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-600">Executive</td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800 border border-brand-200">
+                        {user.globalRole}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <select
+                        value={user.globalRole}
+                        onChange={(e) => handleRoleChange(user.id || user._id, e.target.value)}
+                        className="px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white font-medium"
+                      >
+                        {roles.map((r) => (
+                          <option key={r.code} value={r.code}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        Active
+                      </span>
+                    </td>
+                  </tr>
+                )}
+
+                {/* Team members */}
+                {filteredUsers.length === 0 && !user ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 text-sm">
+                      No team members found. Click "Add Staff Member" to populate your workspace.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers
+                    .filter((u) => u.email !== user?.email)
+                    .map((m) => (
+                      <tr key={m.id || m._id} className="hover:bg-slate-50 transition">
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-medium flex items-center justify-center text-xs">
+                              {m.firstName?.[0] || 'M'}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-slate-900">{m.firstName} {m.lastName}</div>
+                              <div className="text-xs text-slate-500">{m.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">{m.department || 'Engineering'}</td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200">
+                            {m.globalRole}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <select
+                            value={m.globalRole}
+                            onChange={(e) => handleRoleChange(m.id || m._id, e.target.value)}
+                            className="px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white font-medium"
+                          >
+                            {roles.map((r) => (
+                              <option key={r.code} value={r.code}>
+                                {r.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            {m.status || 'Active'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: Roles & Permissions Matrix */}
+      {activeTab === 'matrix' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {roles.map((role) => (
+            <div key={role.code} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900 text-base">{role.name}</h3>
+                  <span className={`px-2 py-0.5 rounded text-xs font-mono font-semibold border ${role.badgeColor || 'bg-slate-100'}`}>
+                    {role.code}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">{role.description}</p>
+                {role.note && (
+                  <div className="mt-2 text-xs font-medium text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                    Important: {role.note}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Granted Capabilities:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {role.permissions.map((p) => (
+                    <span key={p} className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 text-slate-700 rounded border border-slate-200">
+                      {p}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 3: Workspace Preferences */}
+      {activeTab === 'workspace' && (
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-2xl">
+          <h2 className="text-base font-bold text-slate-900">Workspace Information</h2>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Company / Workspace Name</label>
+            <input
+              type="text"
+              defaultValue="Pixzora Platform"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Default Timezone</label>
+            <input
+              type="text"
+              defaultValue="UTC / Local"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+            />
+          </div>
+          <div className="pt-2">
+            <button className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium transition">
+              Save Workspace Settings
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Staff Member Modal */}
+      {isInviteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-100">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 tracking-tight">Add Staff Member</h2>
+                  <p className="text-xs text-slate-500">Assign role and grant workspace permissions.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsInviteModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {inviteError && (
+              <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{inviteError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleAddMember} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    First Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={inviteForm.firstName}
+                    onChange={(e) => setInviteForm({ ...inviteForm, firstName: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    placeholder="e.g. Liam"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Last Name
+                  </label>
+                  <input
+                    type="text"
+                    value={inviteForm.lastName}
+                    onChange={(e) => setInviteForm({ ...inviteForm, lastName: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    placeholder="e.g. Parker"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Work Email <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={inviteForm.email}
+                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  placeholder="liam.parker@company.com"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Role Assignment <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={inviteForm.globalRole}
+                    onChange={(e) => setInviteForm({ ...inviteForm, globalRole: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white font-medium"
+                  >
+                    {roles.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Department
+                  </label>
+                  <input
+                    type="text"
+                    value={inviteForm.department}
+                    onChange={(e) => setInviteForm({ ...inviteForm, department: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    placeholder="Engineering / QA / Product"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsInviteModalOpen(false)}
+                  disabled={inviteLoading}
+                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={inviteLoading}
+                  className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg shadow-sm shadow-brand-500/20 transition flex items-center gap-2 disabled:opacity-50"
+                >
+                  {inviteLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{inviteLoading ? 'Adding...' : 'Assign Role & Add'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
