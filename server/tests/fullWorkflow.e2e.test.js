@@ -1,0 +1,249 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { userService } from '../src/modules/users/user.service.js';
+
+describe('Pixzora Full Platform End-to-End Workflow', () => {
+  let app;
+  let adminUser;
+  let adminToken;
+  let clientUser;
+  let clientToken;
+  let createdProjectId;
+
+  beforeAll(async () => {
+    app = createApp();
+
+    // 1. Provision an authorized staff admin
+    adminUser = await userService.createUser({
+      firstName: 'Alex',
+      lastName: 'Vance',
+      email: 'alex.admin@internal.pixzora.com',
+      password: 'AdminPassword123!',
+      globalRole: 'SUPER_ADMIN',
+      userType: 'INTERNAL',
+      department: 'Executive',
+    });
+  });
+
+  describe('Phase 1: System Health, Readiness & Conventional Diagnostics', () => {
+    it('GET /api/v1/health returns live system uptime and status', async () => {
+      const res = await request(app).get('/api/v1/health');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('UP');
+      expect(res.body.data.uptimeSeconds).toBeDefined();
+    });
+
+    it('GET /api/v1/health/ready probes active subsystem dependencies', async () => {
+      const res = await request(app).get('/api/v1/health/ready');
+      expect([200, 503]).toContain(res.status);
+      expect(res.body.data).toBeDefined();
+      expect(res.body.data.dependencies).toBeDefined();
+      expect(res.body.data.dependencies.database).toBeDefined();
+    });
+
+    it('returns standardized 404 for unmapped endpoint', async () => {
+      const res = await request(app).get('/api/v1/unknown-endpoint-xyz');
+      expect(res.status).toBe(404);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('ROUTE_NOT_FOUND');
+    });
+  });
+
+  describe('Phase 2: Client Registration, Pending Status Gate & Admin Approval', () => {
+    const clientData = {
+      firstName: 'Helena',
+      lastName: 'Wayne',
+      companyName: 'Wayne Enterprises',
+      email: 'helena@waynecorp.org',
+      password: 'ClientPassword123!',
+    };
+
+    it('Step 1: Public client registers and receives initial PENDING status', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register-client')
+        .send(clientData);
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('PENDING');
+      expect(res.body.data.user.userType).toBe('CUSTOMER');
+      expect(res.body.data.user.email).toBe(clientData.email);
+
+      clientUser = res.body.data.user;
+    });
+
+    it('Step 2: Unapproved client is blocked from logging in (ACCOUNT_PENDING)', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: clientData.email,
+          password: clientData.password,
+          portal: 'client',
+        });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('ACCOUNT_PENDING');
+    });
+
+    it('Step 3: Admin logs in via staff portal and obtains staff session', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: 'alex.admin@internal.pixzora.com',
+          password: 'AdminPassword123!',
+          portal: 'staff',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.userType).toBe('INTERNAL');
+      expect(res.body.data.token).toBeDefined();
+
+      adminToken = res.body.data.token;
+    });
+
+    it('Step 4: Admin reviews pending customer queue and approves account', async () => {
+      // Look up pending customers
+      const queueRes = await request(app)
+        .get('/api/v1/users?status=PENDING&userType=CUSTOMER')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(queueRes.status).toBe(200);
+      const targetUser = queueRes.body.data.find((u) => u.email === clientData.email);
+      expect(targetUser).toBeDefined();
+
+      // Approve client account
+      const approveRes = await request(app)
+        .patch(`/api/v1/users/${targetUser.id || targetUser._id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send();
+
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.body.data.status).toBe('ACTIVE');
+    });
+
+    it('Step 5: Approved client logs in via client portal successfully', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: clientData.email,
+          password: clientData.password,
+          portal: 'client',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.email).toBe(clientData.email);
+      expect(res.body.data.user.status).toBe('ACTIVE');
+      expect(res.body.data.token).toBeDefined();
+
+      clientToken = res.body.data.token;
+    });
+  });
+
+  describe('Phase 3: Cross-Portal Isolation & Session Validation', () => {
+    it('Blocks approved client from accessing staff portal login', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: 'helena@waynecorp.org',
+          password: 'ClientPassword123!',
+          portal: 'staff',
+        });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('PORTAL_ACCESS_DENIED');
+    });
+
+    it('Blocks staff member from accessing client portal login', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: 'alex.admin@internal.pixzora.com',
+          password: 'AdminPassword123!',
+          portal: 'client',
+        });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('PORTAL_ACCESS_DENIED');
+    });
+
+    it('Verifies active session identity via /api/v1/auth/me', async () => {
+      const res = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${clientToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.email).toBe('helena@waynecorp.org');
+      expect(res.body.data.user.userType).toBe('CUSTOMER');
+    });
+  });
+
+  describe('Phase 4: Project Management & Workspace Hierarchy Workflow', () => {
+    it('Creates a new project within Pixzora Platform', async () => {
+      const res = await request(app)
+        .post('/api/v1/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Wayne Secure Cloud Infrastructure',
+          key: 'WSCI',
+          description: 'High-availability zero-trust platform deployment',
+          category: 'Software Engineering',
+          customerName: 'Wayne Enterprises',
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.name).toBe('Wayne Secure Cloud Infrastructure');
+      expect(res.body.data.key).toBe('WSCI');
+
+      createdProjectId = res.body.data.id || res.body.data._id;
+    });
+
+    it('Retrieves created project by ID', async () => {
+      const res = await request(app)
+        .get(`/api/v1/projects/${createdProjectId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.key).toBe('WSCI');
+      expect(res.body.data.status).toBe('ACTIVE');
+    });
+
+    it('Retrieves ClickUp-inspired workspace hierarchy (Workspace -> Space -> Folder -> List)', async () => {
+      const res = await request(app)
+        .get('/api/v1/workspaces/ws_primary/hierarchy')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.workspace).toBeDefined();
+      expect(res.body.data.spaces).toBeInstanceOf(Array);
+      expect(res.body.data.spaces.length).toBeGreaterThan(0);
+
+      // Verify hierarchical nesting
+      const engSpace = res.body.data.spaces[0];
+      expect(engSpace.folders).toBeDefined();
+    });
+  });
+
+  describe('Phase 5: Staff RBAC & Session Termination', () => {
+    it('Updates staff member role dynamically', async () => {
+      const updateRes = await request(app)
+        .patch(`/api/v1/users/${adminUser.id || adminUser._id}/role`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ globalRole: 'PROJECT_MANAGER' });
+
+      expect(updateRes.status).toBe(200);
+      expect(updateRes.body.data.globalRole).toBe('PROJECT_MANAGER');
+    });
+
+    it('Logs out and clears session cookie', async () => {
+      const res = await request(app).post('/api/v1/auth/logout').send();
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+    });
+  });
+});
