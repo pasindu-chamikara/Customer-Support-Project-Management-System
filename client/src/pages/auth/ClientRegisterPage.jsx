@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Layers, Users, Lock, Mail, Building, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Layers, Users, Lock, Mail, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore.js';
 import { companyConfig } from '../../config/companyConfig.js';
 
@@ -11,7 +11,6 @@ export function ClientRegisterPage() {
     firstName: '',
     lastName: '',
     email: '',
-    companyName: '',
     password: '',
     confirmPassword: '',
   });
@@ -40,14 +39,14 @@ export function ClientRegisterPage() {
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
-        companyName: formData.companyName,
+        companyName: companyConfig.name || 'Pixzora Labs',
         password: formData.password,
       });
 
       navigate('/client/pending-approval', {
         state: {
           email: formData.email,
-          companyName: formData.companyName,
+          companyName: companyConfig.name || 'Pixzora Labs',
         },
       });
     } catch (err) {
@@ -123,24 +122,6 @@ export function ClientRegisterPage() {
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Company / Organization Name
-              </label>
-              <div className="relative">
-                <Building className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                <input
-                  type="text"
-                  required
-                  name="companyName"
-                  value={formData.companyName}
-                  onChange={handleChange}
-                  placeholder="Acme Enterprise"
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500 placeholder:text-slate-600"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
                 Work Email Address
               </label>
               <div className="relative">
@@ -151,7 +132,7 @@ export function ClientRegisterPage() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="jane@acme.com"
+                  placeholder="jane@company.com"
                   className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500 placeholder:text-slate-600"
                 />
               </div>

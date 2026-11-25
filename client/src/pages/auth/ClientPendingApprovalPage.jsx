@@ -32,7 +32,7 @@ export function ClientPendingApprovalPage() {
               Registration Under Review
             </h2>
             <p className="text-sm text-slate-300">
-              Thank you for registering {companyName ? `on behalf of ${companyName}` : 'for the Client Portal'}.
+              Thank you for registering for Pixzora Labs Client Portal access.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export function ClientPendingApprovalPage() {
               <ShieldCheck className="w-4 h-4 text-cyan-400 mt-0.5 shrink-0" />
               <div>
                 <span className="font-semibold text-white">Administrator Verification Required: </span>
-                To maintain enterprise data isolation and project security, new client accounts remain in a pending status until an authorized administrator verifies the organization.
+                To maintain enterprise data isolation and project security, new client accounts remain in a pending status until an authorized Pixzora administrator approves your application.
               </div>
             </div>
             <div className="flex items-start gap-2.5">

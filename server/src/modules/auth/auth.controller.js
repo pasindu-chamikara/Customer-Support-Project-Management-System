@@ -14,7 +14,7 @@ const registerClientSchema = z.object({
   lastName: z.string().optional().default(''),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters long'),
-  companyName: z.string().min(1, 'Company name is required'),
+  companyName: z.string().optional().default('Pixzora Labs'),
 });
 
 export class AuthController {

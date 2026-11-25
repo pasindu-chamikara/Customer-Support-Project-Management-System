@@ -37,7 +37,7 @@ describe('Staff & Client Portal Authentication Experiences', () => {
     );
 
     expect(screen.getByText('Create Client Account')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Acme Enterprise')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('jane@company.com')).toBeInTheDocument();
     expect(screen.getByText(/Governance Notice:/i)).toBeInTheDocument();
   });
 });

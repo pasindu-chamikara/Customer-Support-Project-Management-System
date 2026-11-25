@@ -22,7 +22,7 @@ export class AuthService {
       lastName: (lastName || '').trim(),
       email: normalizedEmail,
       passwordHash,
-      companyName: companyName.trim(),
+      companyName: (companyName || 'Pixzora Labs').trim(),
       userType: 'CUSTOMER',
       globalRole: 'CUSTOMER_OWNER',
       department: 'Client Partner',

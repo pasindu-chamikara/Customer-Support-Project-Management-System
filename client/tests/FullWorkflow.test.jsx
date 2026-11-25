@@ -92,7 +92,7 @@ describe('Pixzora Full Frontend Workflow Test Suite', () => {
       );
 
       expect(screen.getByText('Create Client Account')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Acme Enterprise')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('jane@company.com')).toBeInTheDocument();
       expect(screen.getByText(/Governance Notice:/i)).toBeInTheDocument();
       expect(screen.getByText('Submit Client Application')).toBeInTheDocument();
     });
