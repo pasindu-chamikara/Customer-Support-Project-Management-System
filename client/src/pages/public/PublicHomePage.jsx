@@ -71,7 +71,7 @@ export function PublicHomePage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3">
             <Link
               to="/client/register"
-              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 rounded-full shadow-lg shadow-indigo-600/30 transition-all hover:scale-105 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 rounded-full shadow-lg shadow-indigo-600/30 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Start Free Trial</span>
               <ArrowRight className="w-4 h-4" />
@@ -79,10 +79,28 @@ export function PublicHomePage() {
 
             <Link
               to="/platform"
-              className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/15 hover:border-white/30 rounded-full backdrop-blur-md transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/15 hover:border-white/30 rounded-full backdrop-blur-md transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 text-slate-300 fill-slate-300" />
               <span>Watch Demo</span>
+            </Link>
+          </div>
+
+          {/* Quick Direct Portal Sign In Links */}
+          <div className="text-xs text-slate-400 flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2">
+            <span>Already have an account?</span>
+            <Link
+              to="/client/login"
+              className="text-cyan-400 hover:text-cyan-300 font-medium underline underline-offset-4 cursor-pointer"
+            >
+              Client Portal
+            </Link>
+            <span className="text-slate-600">•</span>
+            <Link
+              to="/staff/login"
+              className="text-indigo-400 hover:text-indigo-300 font-medium underline underline-offset-4 cursor-pointer"
+            >
+              Staff Workspace
             </Link>
           </div>
         </div>

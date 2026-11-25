@@ -4,7 +4,7 @@ import { ApiClient } from '../services/apiClient.js';
 export const useAuthStore = create((set, get) => ({
   user: null,
   isAuthenticated: false,
-  isLoading: true,
+  isLoading: false,
   error: null,
 
   setUser: (user) => set({ user, isAuthenticated: Boolean(user), isLoading: false, error: null }),
@@ -22,7 +22,7 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  login: async ({ email, password, portal = 'staff' }) => {
+  login: async ({ email, password, portal = 'auto' }) => {
     set({ isLoading: true, error: null });
     try {
       const response = await ApiClient.post('/auth/login', { email, password, portal });

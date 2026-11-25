@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Layers, Briefcase, Lock, Mail, ArrowRight, AlertCircle, Shield } from 'lucide-react';
+import { Layers, Briefcase, Lock, Mail, ArrowRight, AlertCircle, Users, Check, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore.js';
 import { companyConfig } from '../../config/companyConfig.js';
 
 export function StaffLoginPage() {
   const navigate = useNavigate();
-  const { login, isLoading, error } = useAuthStore();
+  const { login, error } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLocalError('');
+    setIsSubmitting(true);
 
     try {
       const user = await login({ email, password, portal: 'staff' });
@@ -29,7 +31,15 @@ export function StaffLoginPage() {
       }
     } catch (err) {
       setLocalError(err.message || 'Login failed. Please verify your credentials.');
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+
+  const autofill = (demoEmail, demoPassword) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setLocalError('');
   };
 
   return (
@@ -51,14 +61,31 @@ export function StaffLoginPage() {
           Staff Authentication
         </h2>
         <p className="text-xs text-slate-400">
-          Authorized engineering, design, management, and operations personnel only.
+          Authorized engineering, design, management, QA, and operations personnel only.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-sm space-y-6">
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
+        {/* Portal Switcher Tabs */}
+        <div className="grid grid-cols-2 p-1 bg-slate-900 border border-slate-800 rounded-xl mb-4 text-xs font-semibold text-center">
+          <button
+            type="button"
+            className="py-2 rounded-lg bg-brand-600 text-white shadow-sm transition"
+          >
+            Staff Workspace
+          </button>
+          <Link
+            to="/client/login"
+            className="py-2 rounded-lg text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5"
+          >
+            <Users className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Client Portal</span>
+          </Link>
+        </div>
+
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-sm space-y-6">
           {(localError || error) && (
-            <div className="p-3.5 rounded-xl bg-red-950/50 border border-red-800/80 flex items-start gap-2.5 text-xs text-red-200">
+            <div className="p-3.5 rounded-xl bg-red-950/50 border border-red-800/80 flex items-start gap-2.5 text-xs text-red-200 animate-in fade-in">
               <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
               <span>{localError || error}</span>
             </div>
@@ -109,10 +136,10 @@ export function StaffLoginPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
-              className="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-md shadow-brand-600/30 flex items-center justify-center gap-2 disabled:opacity-50"
+              disabled={isSubmitting}
+              className="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-md shadow-brand-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
@@ -123,16 +150,37 @@ export function StaffLoginPage() {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-slate-800/80 flex flex-col gap-3 text-center text-xs text-slate-400">
-            <div>
-              <span>Looking for the client collaboration portal? </span>
-              <Link to="/client/login" className="text-cyan-400 hover:underline font-medium">
-                Client Login →
-              </Link>
+          {/* Quick Demo Credentials Autofill */}
+          <div className="pt-2 border-t border-slate-800/80 space-y-2">
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>Quick Demo Staff Logins</span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              Staff accounts are provisioned via administrative invitation. Public registration does not create staff credentials.
+            <div className="grid grid-cols-2 gap-2 text-left">
+              <button
+                type="button"
+                onClick={() => autofill('admin@pixzora.com', 'Admin123!')}
+                className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-brand-500/50 hover:bg-slate-800/50 transition cursor-pointer text-xs"
+              >
+                <div className="font-semibold text-white">Super Admin</div>
+                <div className="text-[11px] text-slate-400 font-mono">admin@pixzora.com</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => autofill('dev@pixzora.com', 'Admin123!')}
+                className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-brand-500/50 hover:bg-slate-800/50 transition cursor-pointer text-xs"
+              >
+                <div className="font-semibold text-white">Developer</div>
+                <div className="text-[11px] text-slate-400 font-mono">dev@pixzora.com</div>
+              </button>
             </div>
+          </div>
+
+          <div className="pt-2 text-center text-xs text-slate-400">
+            <span>Client partner? </span>
+            <Link to="/client/login" className="text-cyan-400 hover:underline font-medium">
+              Client Portal Login →
+            </Link>
           </div>
         </div>
       </div>

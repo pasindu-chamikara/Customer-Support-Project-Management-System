@@ -6,7 +6,7 @@ import { z } from 'zod';
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
-  portal: z.enum(['staff', 'client']).optional().default('staff'),
+  portal: z.enum(['staff', 'client', 'auto']).optional().default('auto'),
 });
 
 const registerClientSchema = z.object({

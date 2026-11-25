@@ -20,6 +20,7 @@ import { ContactPage } from './pages/public/ContactPage.jsx';
 import { PrivacyPolicyPage, TermsPage } from './pages/public/LegalPages.jsx';
 
 // Auth Pages
+import { LoginPage } from './pages/LoginPage.jsx';
 import { StaffLoginPage } from './pages/auth/StaffLoginPage.jsx';
 import { StaffForgotPasswordPage } from './pages/auth/StaffForgotPasswordPage.jsx';
 import { ClientLoginPage } from './pages/auth/ClientLoginPage.jsx';
@@ -57,6 +58,8 @@ export default function App() {
       </Route>
 
       {/* 2. AUTHENTICATION DESTINATIONS */}
+      <Route path="/login" element={<LoginPage />} />
+
       <Route path="/staff/login" element={<StaffLoginPage />} />
       <Route path="/staff/forgot-password" element={<StaffForgotPasswordPage />} />
 
@@ -143,9 +146,6 @@ export default function App() {
         <Route path="deliverables" element={<CustomerDashboardPage />} />
         <Route path="documents" element={<CustomerDashboardPage />} />
       </Route>
-
-      {/* Top-level Convenience Redirects */}
-      <Route path="/login" element={<Navigate to="/client/login" replace />} />
 
       {/* 404 Fallback */}
       <Route path="*" element={<NotFoundPage />} />

@@ -45,7 +45,7 @@ export class AuthService {
     };
   }
 
-  async login({ email, password, portal = 'staff' }) {
+  async login({ email, password, portal = 'auto' }) {
     if (!email || !password) {
       throw ApiError.badRequest('Email and password are required.', 'MISSING_CREDENTIALS');
     }
@@ -78,7 +78,7 @@ export class AuthService {
       );
     }
 
-    // Portal guard / isolation check
+    // Portal guard / isolation check (enforced when explicitly targetted)
     if (portal === 'staff' && userWithPassword.userType !== 'INTERNAL') {
       throw new ApiError(
         403,

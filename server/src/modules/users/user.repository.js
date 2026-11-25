@@ -1,8 +1,54 @@
+import bcrypt from 'bcryptjs';
 import { User } from './user.model.js';
 import { getDatabaseStatus } from '../../config/database.js';
 
-// Clean in-memory user registry for development fallback
-const memoryUsers = [];
+// Pre-compute secure development credentials
+const defaultPasswordHash = bcrypt.hashSync('Admin123!', 10);
+const defaultClientHash = bcrypt.hashSync('Client123!', 10);
+
+// Default seeded accounts for development fallback & immediate login
+const memoryUsers = [
+  {
+    id: 'usr_admin_default',
+    _id: 'usr_admin_default',
+    email: 'admin@pixzora.com',
+    passwordHash: defaultPasswordHash,
+    firstName: 'Alex',
+    lastName: 'Morgan',
+    globalRole: 'SUPER_ADMIN',
+    userType: 'INTERNAL',
+    department: 'Executive',
+    status: 'ACTIVE',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'usr_dev_default',
+    _id: 'usr_dev_default',
+    email: 'dev@pixzora.com',
+    passwordHash: defaultPasswordHash,
+    firstName: 'David',
+    lastName: 'Chen',
+    globalRole: 'DEVELOPER',
+    userType: 'INTERNAL',
+    department: 'Engineering',
+    status: 'ACTIVE',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'usr_client_default',
+    _id: 'usr_client_default',
+    email: 'client@pixzora.com',
+    passwordHash: defaultClientHash,
+    firstName: 'Sarah',
+    lastName: 'Jenkins',
+    companyName: 'Acme Innovations',
+    globalRole: 'CUSTOMER_OWNER',
+    userType: 'CUSTOMER',
+    department: 'Client Partner',
+    status: 'ACTIVE',
+    createdAt: new Date().toISOString(),
+  },
+];
 
 export class UserRepository {
   async findAll({ search = '', role = null, status = null, userType = null } = {}) {

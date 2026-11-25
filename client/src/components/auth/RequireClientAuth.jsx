@@ -1,18 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore.js';
 
 export function RequireClientAuth({ children }) {
-  const { user, isAuthenticated, isLoading, fetchCurrentUser } = useAuthStore();
+  const { user, isAuthenticated, fetchCurrentUser } = useAuthStore();
+  const [isChecking, setIsChecking] = useState(!isAuthenticated);
   const location = useLocation();
 
   useEffect(() => {
-    if (!isAuthenticated && isLoading) {
-      fetchCurrentUser();
+    if (!isAuthenticated) {
+      fetchCurrentUser().finally(() => setIsChecking(false));
+    } else {
+      setIsChecking(false);
     }
-  }, [isAuthenticated, isLoading, fetchCurrentUser]);
+  }, [isAuthenticated, fetchCurrentUser]);
 
-  if (isLoading) {
+  if (isChecking) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
         <div className="flex flex-col items-center gap-3">
