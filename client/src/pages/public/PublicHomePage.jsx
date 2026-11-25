@@ -67,21 +67,13 @@ export function PublicHomePage() {
             Transform your product roadmap with cutting-edge engineering and dedicated client collaboration. Streamline operations, boost velocity, and stay ahead of the competition.
           </p>
 
-          {/* Dual Action Buttons matching reference */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3">
-            <Link
-              to="/client/register"
-              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 rounded-full shadow-lg shadow-indigo-600/30 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Start Free Trial</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-
+          {/* Hero Action Button */}
+          <div className="flex items-center justify-center gap-4 pt-3">
             <Link
               to="/platform"
-              className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/15 hover:border-white/30 rounded-full backdrop-blur-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 rounded-full shadow-lg shadow-indigo-600/30 transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5 text-slate-300 fill-slate-300" />
+              <Play className="w-3.5 h-3.5 text-white fill-white" />
               <span>Watch Demo</span>
             </Link>
           </div>
