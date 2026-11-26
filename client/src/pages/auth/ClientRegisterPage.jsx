@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Layers, Users, Lock, Mail, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Layers, Users, Lock, Mail, User, ArrowRight, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore.js';
 import { companyConfig } from '../../config/companyConfig.js';
 
 export function ClientRegisterPage() {
   const navigate = useNavigate();
-  const { registerClient, isLoading, error } = useAuthStore();
+  const { registerClient, error } = useAuthStore();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -15,9 +15,22 @@ export function ClientRegisterPage() {
     confirmPassword: '',
   });
   const [localError, setLocalError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const generateRandomDemo = () => {
+    const randomId = Math.floor(1000 + Math.random() * 9000);
+    setFormData({
+      firstName: 'Partner',
+      lastName: `Client${randomId}`,
+      email: `client${randomId}@example.com`,
+      password: 'Password123!',
+      confirmPassword: 'Password123!',
+    });
+    setLocalError('');
   };
 
   const handleRegister = async (e) => {
@@ -34,6 +47,7 @@ export function ClientRegisterPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       await registerClient({
         firstName: formData.firstName,
@@ -51,6 +65,8 @@ export function ClientRegisterPage() {
       });
     } catch (err) {
       setLocalError(err.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -181,10 +197,10 @@ export function ClientRegisterPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
-              className="w-full py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-sm font-semibold transition-all shadow-md shadow-cyan-400/20 flex items-center justify-center gap-2 disabled:opacity-50"
+              disabled={isSubmitting}
+              className="w-full py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-sm font-semibold transition-all shadow-md shadow-cyan-400/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
@@ -194,6 +210,21 @@ export function ClientRegisterPage() {
               )}
             </button>
           </form>
+
+          {/* Quick Demo Autofill */}
+          <div className="pt-2 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={generateRandomDemo}
+              className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/50 transition cursor-pointer text-xs text-left flex items-center justify-between group"
+            >
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="font-semibold text-slate-200 group-hover:text-white">Auto-Fill Sample Application</span>
+              </div>
+              <span className="text-[11px] text-cyan-400 font-mono">1-Click Test</span>
+            </button>
+          </div>
 
           <div className="pt-4 border-t border-slate-800/80 text-center text-xs text-slate-400">
             <span>Already have an account? </span>

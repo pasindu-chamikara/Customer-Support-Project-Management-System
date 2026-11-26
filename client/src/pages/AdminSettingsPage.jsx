@@ -17,7 +17,8 @@ import {
   Building2,
   Clock,
   Ban,
-  ArrowRight
+  ArrowRight,
+  RotateCw
 } from 'lucide-react';
 import { ApiClient } from '../services/apiClient.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -30,6 +31,7 @@ export const AdminSettingsPage = ({ defaultTab }) => {
   const [roles, setRoles] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
@@ -53,9 +55,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
   const [inviteError, setInviteError] = useState(null);
 
   // Load roles & users from API
-  const fetchData = async () => {
+  const fetchData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
+      setIsRefreshing(true);
       const [rolesRes, usersRes] = await Promise.all([
         ApiClient.get('/roles'),
         ApiClient.get('/users'),
@@ -66,12 +69,31 @@ export const AdminSettingsPage = ({ defaultTab }) => {
     } catch (err) {
       console.error('Failed to load admin settings:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+      setIsRefreshing(false);
     }
   };
 
   useEffect(() => {
     fetchData();
+  }, []);
+
+  // Auto-refresh when tab switches
+  useEffect(() => {
+    fetchData(true);
+  }, [activeTab]);
+
+  // Periodic polling and refresh on window focus
+  useEffect(() => {
+    const onFocus = () => fetchData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      fetchData(true);
+    }, 8000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, []);
 
   // Update user role handler
@@ -210,26 +232,39 @@ export const AdminSettingsPage = ({ defaultTab }) => {
           </p>
         </div>
 
-        {/* Live Admin Role Switcher / Simulator */}
-        <div className="bg-slate-800/80 border border-slate-700 p-4 rounded-xl">
-          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-            Act As / Simulate Role
-          </label>
-          <div className="flex items-center gap-2">
-            <select
-              value={user?.globalRole || 'SUPER_ADMIN'}
-              onChange={(e) => {
-                setRole(e.target.value);
-                showToast(`Switched active view to ${e.target.value}`);
-              }}
-              className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-brand-300 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            >
-              {roles.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+        {/* Live Admin Role Switcher / Simulator & Refresh */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => fetchData(true)}
+            disabled={isRefreshing}
+            title="Refresh Users & Pending Requests"
+            className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <RotateCw className={`w-4 h-4 text-cyan-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          <div className="bg-slate-800/80 border border-slate-700 p-4 rounded-xl">
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Act As / Simulate Role
+            </label>
+            <div className="flex items-center gap-2">
+              <select
+                value={user?.globalRole || 'SUPER_ADMIN'}
+                onChange={(e) => {
+                  setRole(e.target.value);
+                  showToast(`Switched active view to ${e.target.value}`);
+                }}
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-brand-300 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                {roles.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
