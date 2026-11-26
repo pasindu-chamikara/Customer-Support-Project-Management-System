@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Users, 
   FolderGit2, 
@@ -18,6 +19,7 @@ export const InternalDashboardPage = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [projectCount, setProjectCount] = useState(0);
+  const [users, setUsers] = useState([]);
 
   useEffect(() => {
     ApiClient.get('/health/ready')
@@ -32,16 +34,33 @@ export const InternalDashboardPage = () => {
         }
       })
       .catch(() => {});
+
+    ApiClient.get('/users')
+      .then((res) => {
+        if (res.data && Array.isArray(res.data)) {
+          setUsers(res.data);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleProjectCreated = (newProject) => {
     setProjectCount((prev) => prev + 1);
   };
 
+  const pendingApprovals = users.filter((u) => u.status === 'PENDING');
+  const customerCount = users.filter((u) => u.userType === 'CUSTOMER').length;
+
   const stats = [
     { title: 'Active Projects', value: String(projectCount), change: 'Tracked in workspace', icon: FolderGit2, color: 'text-indigo-600 bg-indigo-50' },
     { title: 'Customer Tickets', value: '0', change: 'No pending items', icon: LifeBuoy, color: 'text-amber-600 bg-amber-50' },
-    { title: 'Customer Accounts', value: '0', change: 'No pending reviews', icon: Users, color: 'text-emerald-600 bg-emerald-50' },
+    { 
+      title: 'Customer Accounts', 
+      value: String(customerCount), 
+      change: pendingApprovals.length > 0 ? `${pendingApprovals.length} pending review` : 'All accounts verified', 
+      icon: Users, 
+      color: 'text-emerald-600 bg-emerald-50' 
+    },
     { title: 'Sprint Velocity', value: '0 pts', change: 'Current iteration', icon: TrendingUp, color: 'text-blue-600 bg-blue-50' },
   ];
 
@@ -62,6 +81,33 @@ export const InternalDashboardPage = () => {
           </button>
         </div>
       </div>
+
+      {/* Pending Approvals Alert Banner */}
+      {pendingApprovals.length > 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm animate-in fade-in">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-600 shrink-0">
+              <Clock className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>{pendingApprovals.length} Client Registration{pendingApprovals.length > 1 ? 's' : ''} Awaiting Review</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white uppercase">Action Required</span>
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                New clients have applied for portal access. Review client details and approve accounts to grant them workspace access.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/staff/settings?tab=pending"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition shrink-0 cursor-pointer"
+          >
+            <span>Review & Approve ({pendingApprovals.length})</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

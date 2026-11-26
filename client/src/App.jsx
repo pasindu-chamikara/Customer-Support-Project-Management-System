@@ -86,7 +86,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="teams" element={<AdminSettingsPage />} />
         <Route path="timesheet" element={<ReportsPage />} />
-        <Route path="customers" element={<ProjectsPage />} />
+        <Route path="customers" element={<AdminSettingsPage defaultTab="pending" />} />
         <Route path="support" element={<SupportPage />} />
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="reports" element={<ReportsPage />} />
@@ -126,7 +126,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="teams" element={<AdminSettingsPage />} />
         <Route path="timesheet" element={<ReportsPage />} />
-        <Route path="customers" element={<ProjectsPage />} />
+        <Route path="customers" element={<AdminSettingsPage defaultTab="pending" />} />
         <Route path="support" element={<SupportPage />} />
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="reports" element={<ReportsPage />} />

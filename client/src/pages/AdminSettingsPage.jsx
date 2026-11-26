@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
   UserCheck, 
@@ -15,20 +16,30 @@ import {
   Check,
   Building2,
   Clock,
-  Ban
+  Ban,
+  ArrowRight
 } from 'lucide-react';
 import { ApiClient } from '../services/apiClient.js';
 import { useAuthStore } from '../stores/authStore.js';
 
-export const AdminSettingsPage = () => {
+export const AdminSettingsPage = ({ defaultTab }) => {
   const { user, setRole } = useAuthStore();
-  const [activeTab, setActiveTab] = useState('team'); // 'team' | 'pending' | 'matrix' | 'workspace'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = defaultTab || searchParams.get('tab') || 'team';
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [roles, setRoles] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+
+  useEffect(() => {
+    const tabParam = defaultTab || searchParams.get('tab');
+    if (tabParam && ['team', 'pending', 'matrix', 'workspace'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [defaultTab, searchParams]);
 
   // New member form
   const [inviteForm, setInviteForm] = useState({
@@ -282,6 +293,32 @@ export const AdminSettingsPage = () => {
       {/* TAB 1: Team & Staff Role Assignment */}
       {activeTab === 'team' && (
         <div className="space-y-4">
+          {pendingCustomers.length > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm animate-in fade-in">
+              <div className="flex items-center gap-3">
+                <Clock className="w-5 h-5 text-amber-600 shrink-0 animate-pulse" />
+                <div>
+                  <div className="text-xs font-bold text-amber-900">
+                    {pendingCustomers.length} Client Registration{pendingCustomers.length > 1 ? 's' : ''} Awaiting Approval
+                  </div>
+                  <div className="text-xs text-amber-800">
+                    New client self-registrations require administrator approval before portal access is granted.
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('pending');
+                  setSearchParams({ tab: 'pending' });
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition shrink-0 cursor-pointer text-center"
+              >
+                Review Pending Approvals ({pendingCustomers.length}) →
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
