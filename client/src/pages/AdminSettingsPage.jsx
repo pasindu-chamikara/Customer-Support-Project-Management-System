@@ -116,17 +116,28 @@ export const AdminSettingsPage = ({ defaultTab }) => {
     }
   };
 
-  // Approve customer account
+  // Role selection state for pending approvals
+  const [selectedApprovalRoles, setSelectedApprovalRoles] = useState({});
+
+  const handleSelectApprovalRole = (userId, role) => {
+    setSelectedApprovalRoles((prev) => ({ ...prev, [userId]: role }));
+  };
+
+  // Approve customer account with selected role
   const handleApproveCustomer = async (userId) => {
     try {
-      const res = await ApiClient.patch(`/users/${userId}/approve`);
+      const chosenRole = selectedApprovalRoles[userId];
+      const payload = chosenRole ? { globalRole: chosenRole } : {};
+      const res = await ApiClient.patch(`/users/${userId}/approve`, payload);
       if (res.data) {
         setUsers((prev) =>
           prev.map((u) =>
-            u.id === userId || u._id === userId ? { ...u, status: 'ACTIVE', approvedAt: new Date() } : u
+            u.id === userId || u._id === userId
+              ? { ...u, status: 'ACTIVE', globalRole: res.data.globalRole || chosenRole || u.globalRole, approvedAt: new Date() }
+              : u
           )
         );
-        showToast(`Customer account for ${res.data.email} approved successfully`);
+        showToast(`Account for ${res.data.email} approved as ${res.data.globalRole || chosenRole || 'Customer'}`);
       }
     } catch (err) {
       showToast(err.message || 'Failed to approve customer account', true);
@@ -512,7 +523,7 @@ export const AdminSettingsPage = ({ defaultTab }) => {
                 <tr className="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
                   <th className="py-3 px-4">Client Contact</th>
                   <th className="py-3 px-4">Company / Organization</th>
-                  <th className="py-3 px-4">Requested Role</th>
+                  <th className="py-3 px-4">Select Role on Approval</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -553,9 +564,26 @@ export const AdminSettingsPage = ({ defaultTab }) => {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="px-2 py-0.5 rounded text-xs font-mono font-medium bg-cyan-50 text-cyan-800 border border-cyan-200">
-                            {c.globalRole}
-                          </span>
+                          <select
+                            value={selectedApprovalRoles[cId] || c.globalRole || 'CUSTOMER_OWNER'}
+                            onChange={(e) => handleSelectApprovalRole(cId, e.target.value)}
+                            className="px-2.5 py-1 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white font-medium text-slate-800 shadow-sm cursor-pointer"
+                          >
+                            <optgroup label="Client & Partner Roles">
+                              <option value="CUSTOMER_OWNER">Customer Owner (Full Control)</option>
+                              <option value="CUSTOMER_ADMIN">Customer Admin (Team Admin)</option>
+                              <option value="CUSTOMER_MEMBER">Customer Member (Standard)</option>
+                              <option value="CUSTOMER_APPROVER">Customer Approver (Sign-off)</option>
+                              <option value="CUSTOMER_VIEWER">Customer Viewer (Read-only)</option>
+                            </optgroup>
+                            <optgroup label="Internal Staff Roles">
+                              <option value="DEVELOPER">Developer (Engineering)</option>
+                              <option value="QA_ENGINEER">QA Engineer (Quality Assurance)</option>
+                              <option value="PROJECT_MANAGER">Project Manager (PM Delivery)</option>
+                              <option value="DESIGNER">Product Designer (UI/UX)</option>
+                              <option value="ADMIN">Administrator (Staff Admin)</option>
+                            </optgroup>
+                          </select>
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">

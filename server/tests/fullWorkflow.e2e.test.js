@@ -142,6 +142,31 @@ describe('Pixzora Full Platform End-to-End Workflow', () => {
       expect(approveRes.body.data.status).toBe('ACTIVE');
     });
 
+    it('Step 4b: Admin approves client with custom selected role (CUSTOMER_ADMIN or DEVELOPER)', async () => {
+      // 1. Register a second pending user
+      const secondUserEmail = `role_select_${Date.now()}@example.com`;
+      const regRes = await request(app)
+        .post('/api/v1/auth/register-client')
+        .send({
+          firstName: 'SelectedRole',
+          lastName: 'User',
+          email: secondUserEmail,
+          password: 'Password123!',
+        });
+      expect(regRes.status).toBe(201);
+      const secondUserId = regRes.body.data.user.id || regRes.body.data.user._id;
+
+      // 2. Admin approves and selects CUSTOMER_ADMIN role
+      const approveRes = await request(app)
+        .patch(`/api/v1/users/${secondUserId}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ globalRole: 'CUSTOMER_ADMIN' });
+
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.body.data.status).toBe('ACTIVE');
+      expect(approveRes.body.data.globalRole).toBe('CUSTOMER_ADMIN');
+    });
+
     it('Step 5: Approved client logs in via client portal successfully', async () => {
       const res = await request(app)
         .post('/api/v1/auth/login')

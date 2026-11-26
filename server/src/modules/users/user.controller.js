@@ -17,6 +17,10 @@ const updateRoleSchema = z.object({
   globalRole: z.string().min(1, 'Role selection is required'),
 });
 
+const approveUserSchema = z.object({
+  globalRole: z.string().optional(),
+});
+
 export class UserController {
   getAll = async (req, res, next) => {
     try {
@@ -63,8 +67,9 @@ export class UserController {
   approve = async (req, res, next) => {
     try {
       const { id } = req.params;
+      const { globalRole } = approveUserSchema.parse(req.body || {});
       const adminId = req.user?.sub || req.user?.id || null;
-      const user = await userService.approveUser(id, adminId);
+      const user = await userService.approveUser(id, adminId, globalRole);
       return sendSuccess(res, {
         statusCode: 200,
         message: 'Customer account approved successfully',

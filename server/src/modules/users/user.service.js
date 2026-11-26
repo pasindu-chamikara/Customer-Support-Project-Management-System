@@ -53,13 +53,27 @@ export class UserService {
     return updated;
   }
 
-  async approveUser(userId, approvedById = null) {
+  async approveUser(userId, approvedById = null, globalRole = null) {
     const user = await userRepository.findById(userId);
     if (!user) {
       throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
     }
 
-    const updated = await userRepository.updateStatus(userId, 'ACTIVE', approvedById);
+    const extraFields = {};
+    if (globalRole) {
+      const validRoles = SYSTEM_ROLES.map((r) => r.code);
+      if (!validRoles.includes(globalRole)) {
+        throw ApiError.badRequest(`Invalid role '${globalRole}'.`, 'INVALID_ROLE');
+      }
+      extraFields.globalRole = globalRole;
+      if (['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER', 'TEAM_LEAD', 'DEVELOPER', 'DESIGNER', 'QA_ENGINEER', 'SUPPORT_AGENT', 'BUSINESS_ANALYST', 'FINANCE_BILLING', 'AUDITOR'].includes(globalRole)) {
+        extraFields.userType = 'INTERNAL';
+      } else {
+        extraFields.userType = 'CUSTOMER';
+      }
+    }
+
+    const updated = await userRepository.updateStatus(userId, 'ACTIVE', approvedById, extraFields);
     return updated;
   }
 

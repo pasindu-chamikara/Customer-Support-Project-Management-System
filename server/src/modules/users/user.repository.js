@@ -171,11 +171,12 @@ export class UserRepository {
     return null;
   }
 
-  async updateStatus(id, newStatus, approvedById = null) {
+  async updateStatus(id, newStatus, approvedById = null, extraFields = {}) {
     const isDbConnected = getDatabaseStatus().isConnected;
     const updates = {
       status: newStatus,
       ...(approvedById ? { approvedBy: approvedById, approvedAt: new Date() } : {}),
+      ...extraFields,
     };
 
     if (isDbConnected) {
