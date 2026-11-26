@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../src/App.jsx';
 import { useAuthStore } from '../src/stores/authStore.js';
+import { ApiClient } from '../src/services/apiClient.js';
 
 describe('Pixzora Full Frontend Workflow Test Suite', () => {
   beforeEach(() => {
@@ -114,6 +115,48 @@ describe('Pixzora Full Frontend Workflow Test Suite', () => {
       expect(screen.getByText('Registration Under Review')).toBeInTheDocument();
       expect(screen.getByText(/Administrator Verification Required/i)).toBeInTheDocument();
       expect(screen.getByText(/client@partner.com/i)).toBeInTheDocument();
+    });
+
+    it('submits client registration with auto-fill sample and navigates to pending approval', async () => {
+      vi.spyOn(ApiClient, 'post').mockResolvedValueOnce({
+        success: true,
+        statusCode: 201,
+        message: 'Registration submitted successfully. Your account is pending administrator approval.',
+        data: {
+          message: 'Registration submitted successfully. Your account is pending administrator approval.',
+          status: 'PENDING',
+          user: {
+            id: 'usr_mock_auto_999',
+            email: 'client8888@example.com',
+            firstName: 'Partner',
+            lastName: 'Client8888',
+            companyName: 'Pixzora Labs',
+            status: 'PENDING',
+            userType: 'CUSTOMER',
+          },
+        },
+      });
+
+      render(
+        <MemoryRouter initialEntries={['/client/register']}>
+          <App />
+        </MemoryRouter>
+      );
+
+      // 1. Verify Auto-Fill button is present and click it
+      const autoFillBtn = screen.getByText(/Auto-Fill Sample Application/i);
+      expect(autoFillBtn).toBeInTheDocument();
+      fireEvent.click(autoFillBtn);
+
+      // 2. Submit form
+      const submitBtn = screen.getByText('Submit Client Application');
+      fireEvent.click(submitBtn);
+
+      // 3. Verifies navigation to Pending Approval screen
+      await waitFor(() => {
+        expect(screen.getByText('Registration Under Review')).toBeInTheDocument();
+        expect(screen.getByText(/Administrator Verification Required/i)).toBeInTheDocument();
+      });
     });
   });
 

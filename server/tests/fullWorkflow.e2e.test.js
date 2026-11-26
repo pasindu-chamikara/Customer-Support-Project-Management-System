@@ -74,6 +74,23 @@ describe('Pixzora Full Platform End-to-End Workflow', () => {
       clientUser = res.body.data.user;
     });
 
+    it('Step 1b: Client registers without companyName and automatically assigns Pixzora Labs', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/register-client')
+        .send({
+          firstName: 'Jonathan',
+          lastName: 'Kent',
+          email: `kent_${Date.now()}@example.com`,
+          password: 'KentPassword123!',
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('PENDING');
+      expect(res.body.data.user.companyName).toBe('Pixzora Labs');
+      expect(res.body.data.user.userType).toBe('CUSTOMER');
+    });
+
     it('Step 2: Unapproved client is blocked from logging in (ACCOUNT_PENDING)', async () => {
       const res = await request(app)
         .post('/api/v1/auth/login')
