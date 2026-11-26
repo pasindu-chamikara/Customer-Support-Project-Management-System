@@ -34,8 +34,10 @@ export class UserService {
       passwordHash = await bcrypt.hash(plainPassword, 10);
     }
 
+    const { password, ...userData } = data;
+
     return await userRepository.create({
-      ...data,
+      ...userData,
       passwordHash,
     });
   }

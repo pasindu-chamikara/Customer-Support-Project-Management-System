@@ -18,13 +18,17 @@ import {
   Clock,
   Ban,
   ArrowRight,
-  RotateCw
+  RotateCw,
+  Eye,
+  EyeOff,
+  Key
 } from 'lucide-react';
 import { ApiClient } from '../services/apiClient.js';
 import { useAuthStore } from '../stores/authStore.js';
 
 export const AdminSettingsPage = ({ defaultTab }) => {
   const { user, setRole } = useAuthStore();
+  const isAdmin = ['SUPER_ADMIN', 'ADMIN'].includes(user?.globalRole);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = defaultTab || searchParams.get('tab') || 'team';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -35,6 +39,7 @@ export const AdminSettingsPage = ({ defaultTab }) => {
   const [search, setSearch] = useState('');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     const tabParam = defaultTab || searchParams.get('tab');
@@ -48,11 +53,22 @@ export const AdminSettingsPage = ({ defaultTab }) => {
     firstName: '',
     lastName: '',
     email: '',
+    password: '',
     globalRole: 'DEVELOPER',
     department: 'Engineering',
   });
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteError, setInviteError] = useState(null);
+
+  const generateRandomStaffPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    let pwd = '';
+    for (let i = 0; i < 12; i++) {
+      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setInviteForm((prev) => ({ ...prev, password: pwd }));
+    setShowPassword(true);
+  };
 
   // Load roles & users from API
   const fetchData = async (silent = false) => {
@@ -161,14 +177,32 @@ export const AdminSettingsPage = ({ defaultTab }) => {
     }
   };
 
-  // Add new member handler
+  // Add new member handler (Admin only)
   const handleAddMember = async (e) => {
     e.preventDefault();
+    if (!isAdmin) {
+      setInviteError('Access restricted: Only administrators have permission to create staff accounts.');
+      return;
+    }
+
+    if (!inviteForm.password || inviteForm.password.length < 8) {
+      setInviteError('Staff password must be at least 8 characters long.');
+      return;
+    }
+
     setInviteLoading(true);
     setInviteError(null);
 
     try {
-      const res = await ApiClient.post('/users', inviteForm);
+      const res = await ApiClient.post('/users', {
+        firstName: inviteForm.firstName.trim(),
+        lastName: inviteForm.lastName.trim(),
+        email: inviteForm.email.trim(),
+        password: inviteForm.password,
+        globalRole: inviteForm.globalRole,
+        department: inviteForm.department.trim() || 'Engineering',
+        userType: 'INTERNAL',
+      });
       if (res.data) {
         setUsers((prev) => [res.data, ...prev]);
         setIsInviteModalOpen(false);
@@ -176,13 +210,15 @@ export const AdminSettingsPage = ({ defaultTab }) => {
           firstName: '',
           lastName: '',
           email: '',
+          password: '',
           globalRole: 'DEVELOPER',
           department: 'Engineering',
         });
-        showToast(`Team member ${res.data.firstName} added with role ${res.data.globalRole}`);
+        setShowPassword(false);
+        showToast(`Staff account for ${res.data.email} created successfully. They can now log in at /staff/login using the assigned password.`);
       }
     } catch (err) {
-      setInviteError(err.message || 'Failed to add member');
+      setInviteError(err.message || 'Failed to add staff member');
     } finally {
       setInviteLoading(false);
     }
@@ -377,13 +413,20 @@ export const AdminSettingsPage = ({ defaultTab }) => {
               />
             </div>
 
-            <button
-              onClick={() => setIsInviteModalOpen(true)}
-              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Staff Member</span>
-            </button>
+            {isAdmin ? (
+              <button
+                onClick={() => setIsInviteModalOpen(true)}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Staff Member</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-500 font-medium">
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                <span>Staff provisioning restricted to Administrators</span>
+              </div>
+            )}
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -749,6 +792,43 @@ export const AdminSettingsPage = ({ defaultTab }) => {
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
                   placeholder="liam.parker@company.com"
                 />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                    Staff Login Password <span className="text-rose-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={generateRandomStaffPassword}
+                    className="text-[11px] text-brand-600 hover:text-brand-700 font-medium underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Key className="w-3 h-3" />
+                    <span>Generate Secure Password</span>
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={inviteForm.password}
+                    onChange={(e) => setInviteForm({ ...inviteForm, password: e.target.value })}
+                    className="w-full pr-10 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    placeholder="Set initial password (min 8 characters)"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  The staff member will use this email address and password to log in at <span className="font-mono text-slate-700">/staff/login</span>.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

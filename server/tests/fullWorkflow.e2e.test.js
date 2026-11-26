@@ -271,7 +271,89 @@ describe('Pixzora Full Platform End-to-End Workflow', () => {
     });
   });
 
-  describe('Phase 5: Staff RBAC & Session Termination', () => {
+  describe('Phase 5: Admin-Controlled Staff Account Provisioning & Access Control', () => {
+    const newStaffData = {
+      firstName: 'Marcus',
+      lastName: 'Brody',
+      email: `marcus.dev_${Date.now()}@internal.pixzora.com`,
+      password: 'SecureStaffPassword2026!',
+      globalRole: 'DEVELOPER',
+      department: 'Engineering',
+      userType: 'INTERNAL',
+    };
+
+    let developerToken;
+
+    it('Admin creates staff account by entering email, password and role', async () => {
+      const res = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(newStaffData);
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.email).toBe(newStaffData.email.toLowerCase());
+      expect(res.body.data.globalRole).toBe('DEVELOPER');
+      expect(res.body.data.userType).toBe('INTERNAL');
+      expect(res.body.data.password).toBeUndefined();
+      expect(res.body.data.passwordHash).toBeUndefined();
+    });
+
+    it('Staff member logs in using the exact credentials created by the Admin', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({
+          email: newStaffData.email,
+          password: newStaffData.password,
+          portal: 'staff',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.email).toBe(newStaffData.email.toLowerCase());
+      expect(res.body.data.user.globalRole).toBe('DEVELOPER');
+      expect(res.body.data.user.userType).toBe('INTERNAL');
+      expect(res.body.data.token).toBeDefined();
+
+      developerToken = res.body.data.token;
+    });
+
+    it('Non-admin staff member is blocked from creating additional staff accounts (403 FORBIDDEN_ADMIN_ONLY)', async () => {
+      const unauthorizedAttempt = {
+        firstName: 'Rogue',
+        lastName: 'Member',
+        email: `rogue_${Date.now()}@internal.pixzora.com`,
+        password: 'RoguePassword123!',
+        globalRole: 'DEVELOPER',
+      };
+
+      const res = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${developerToken}`)
+        .send(unauthorizedAttempt);
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('FORBIDDEN_ADMIN_ONLY');
+    });
+
+    it('Clients are blocked from creating staff accounts (403 FORBIDDEN_ADMIN_ONLY)', async () => {
+      const res = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({
+          firstName: 'ClientTryingStaff',
+          email: `client_try_${Date.now()}@internal.pixzora.com`,
+          password: 'Password123!',
+          globalRole: 'ADMIN',
+        });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN_ADMIN_ONLY');
+    });
+  });
+
+  describe('Phase 6: Staff RBAC & Session Termination', () => {
     it('Updates staff member role dynamically', async () => {
       const updateRes = await request(app)
         .patch(`/api/v1/users/${adminUser.id || adminUser._id}/role`)

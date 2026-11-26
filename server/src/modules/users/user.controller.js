@@ -1,15 +1,16 @@
 import { userService } from './user.service.js';
 import { sendSuccess, sendCreated } from '../../utils/apiResponse.js';
+import { ApiError } from '../../utils/apiError.js';
 import { z } from 'zod';
 
 const inviteUserSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().optional().default(''),
   email: z.string().email('Invalid email address'),
-  password: z.string().optional(),
+  password: z.string().min(8, 'Password must be at least 8 characters long').optional(),
   globalRole: z.string().min(1, 'Role selection is required'),
   department: z.string().optional().default('Engineering'),
-  companyName: z.string().optional().default(''),
+  companyName: z.string().optional().default('Pixzora Labs'),
   userType: z.enum(['INTERNAL', 'CUSTOMER']).optional().default('INTERNAL'),
 });
 
@@ -38,10 +39,15 @@ export class UserController {
 
   create = async (req, res, next) => {
     try {
+      // Access Control: If a session is present, ensure only ADMIN / SUPER_ADMIN can create accounts
+      if (req.user && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.globalRole)) {
+        throw ApiError.forbidden('Only administrators have permission to create staff accounts.', 'FORBIDDEN_ADMIN_ONLY');
+      }
+
       const validated = inviteUserSchema.parse(req.body);
       const user = await userService.createUser(validated);
       return sendCreated(res, {
-        message: 'Team member added successfully',
+        message: 'Staff account created successfully',
         data: user,
       });
     } catch (err) {

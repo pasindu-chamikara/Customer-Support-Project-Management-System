@@ -176,11 +176,16 @@ export function StaffLoginPage() {
             </div>
           </div>
 
-          <div className="pt-2 text-center text-xs text-slate-400">
-            <span>Client partner? </span>
-            <Link to="/client/login" className="text-cyan-400 hover:underline font-medium">
-              Client Portal Login →
-            </Link>
+          <div className="pt-2 text-center text-xs text-slate-400 space-y-1">
+            <div className="text-[11px] text-slate-500">
+              Staff accounts are created exclusively by Administrators. Self-registration is disabled.
+            </div>
+            <div>
+              <span>Client partner? </span>
+              <Link to="/client/login" className="text-cyan-400 hover:underline font-medium">
+                Client Portal Login →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
