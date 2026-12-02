@@ -64,6 +64,22 @@ export class ProjectRepository {
     memoryProjects.unshift(newProject);
     return newProject;
   }
+
+  async delete(id) {
+    const isDbConnected = getDatabaseStatus().isConnected;
+    if (isDbConnected) {
+      return await Project.findOneAndUpdate(
+        { _id: id, isDeleted: false },
+        { isDeleted: true },
+        { new: true }
+      );
+    }
+
+    const index = memoryProjects.findIndex((p) => p.id === id || p._id === id);
+    if (index === -1) return null;
+    const [removed] = memoryProjects.splice(index, 1);
+    return removed;
+  }
 }
 
 export const projectRepository = new ProjectRepository();

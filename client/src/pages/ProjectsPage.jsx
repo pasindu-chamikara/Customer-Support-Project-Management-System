@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { FolderGit2, Plus, Users, Calendar, Filter, CheckCircle2, Search } from 'lucide-react';
+import { FolderGit2, Plus, Users, Calendar, Filter, CheckCircle2, Search, Trash2, Lock } from 'lucide-react';
 import { ApiClient } from '../services/apiClient.js';
 import { CreateProjectModal } from '../components/CreateProjectModal.jsx';
+import { useAuthStore } from '../stores/authStore.js';
 
 export const ProjectsPage = () => {
+  const { user } = useAuthStore();
+  const canManageProjects = ['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER'].includes(user?.globalRole);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -34,6 +37,21 @@ export const ProjectsPage = () => {
     setTimeout(() => setToastMessage(null), 5000);
   };
 
+  const handleDeleteProject = async (e, project) => {
+    e.stopPropagation();
+    if (!canManageProjects) return;
+    const projectId = project.id || project._id;
+    try {
+      await ApiClient.delete(`/projects/${projectId}`);
+      setProjects((prev) => prev.filter((p) => (p.id || p._id) !== projectId));
+      setToastMessage(`Project "${project.name}" (${project.key}) was deleted.`);
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (err) {
+      setToastMessage(err.message || 'Failed to delete project');
+      setTimeout(() => setToastMessage(null), 5000);
+    }
+  };
+
   const filteredProjects = projects.filter((p) => {
     if (!search) return true;
     const term = search.toLowerCase();
@@ -61,13 +79,20 @@ export const ProjectsPage = () => {
           <p className="text-sm text-slate-500 mt-1">Manage all internal development and contracted customer projects.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Create Project
-          </button>
+          {canManageProjects ? (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Create Project
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-500 font-medium">
+              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <span>Project creation restricted to Admins & Project Managers</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -98,12 +123,14 @@ export const ProjectsPage = () => {
             <FolderGit2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <h3 className="text-sm font-semibold text-slate-800">No projects found</h3>
             <p className="text-xs text-slate-500 mt-1">Get started by creating your first delivery project.</p>
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="mt-4 px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-md hover:bg-brand-700 transition"
-            >
-              + Create Project
-            </button>
+            {canManageProjects && (
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="mt-4 px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-md hover:bg-brand-700 transition"
+              >
+                + Create Project
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -137,19 +164,30 @@ export const ProjectsPage = () => {
                     <td className="py-3.5 px-4 text-slate-600">{p.projectManager || p.manager || 'Unassigned'}</td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          p.status === 'ACTIVE'
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${p.status === 'ACTIVE'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : p.status === 'PLANNING'
-                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {p.status}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right font-semibold text-slate-700">
-                      {p.tasksCount || p.tasks || 0} items
+                      <div className="flex items-center justify-end gap-3">
+                        <span>{p.tasksCount || p.tasks || 0} items</span>
+                        {canManageProjects && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteProject(e, p)}
+                            title="Delete project"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -39,9 +39,9 @@ export class UserController {
 
   create = async (req, res, next) => {
     try {
-      // Access Control: If a session is present, ensure only ADMIN / SUPER_ADMIN can create accounts
-      if (req.user && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.globalRole)) {
-        throw ApiError.forbidden('Only administrators have permission to create staff accounts.', 'FORBIDDEN_ADMIN_ONLY');
+      // Access Control: Only ADMIN, SUPER_ADMIN, or PROJECT_MANAGER can create team/staff accounts
+      if (req.user && !['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER'].includes(req.user.globalRole)) {
+        throw ApiError.forbidden('Only administrators and project managers have permission to create team accounts.', 'FORBIDDEN_ADMIN_ONLY');
       }
 
       const validated = inviteUserSchema.parse(req.body);
@@ -94,6 +94,23 @@ export class UserController {
         statusCode: 200,
         message: 'Customer account status updated to suspended',
         data: user,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  delete = async (req, res, next) => {
+    try {
+      if (req.user && !['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER'].includes(req.user.globalRole)) {
+        throw ApiError.forbidden('Only administrators and project managers have permission to delete team accounts.', 'FORBIDDEN_ADMIN_ONLY');
+      }
+      const { id } = req.params;
+      const deleted = await userService.deleteUser(id);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: 'Team member removed successfully',
+        data: deleted,
       });
     } catch (err) {
       next(err);

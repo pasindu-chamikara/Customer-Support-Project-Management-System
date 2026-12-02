@@ -191,6 +191,19 @@ export class UserRepository {
     }
     return null;
   }
+
+  async delete(id) {
+    const isDbConnected = getDatabaseStatus().isConnected;
+    if (isDbConnected) {
+      return await User.findByIdAndDelete(id).select('-passwordHash');
+    }
+
+    const index = memoryUsers.findIndex((u) => u.id === id || u._id === id);
+    if (index === -1) return null;
+    const [removed] = memoryUsers.splice(index, 1);
+    const { passwordHash, ...rest } = removed;
+    return rest;
+  }
 }
 
 export const userRepository = new UserRepository();

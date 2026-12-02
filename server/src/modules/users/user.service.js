@@ -88,6 +88,14 @@ export class UserService {
     const updated = await userRepository.updateStatus(userId, 'SUSPENDED');
     return updated;
   }
+
+  async deleteUser(userId) {
+    const deleted = await userRepository.delete(userId);
+    if (!deleted) {
+      throw ApiError.notFound(`User with id '${userId}' was not found.`, 'USER_NOT_FOUND');
+    }
+    return deleted;
+  }
 }
 
 export const userService = new UserService();

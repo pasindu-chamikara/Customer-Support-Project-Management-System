@@ -17,6 +17,7 @@ describe('Staff & Client Portal Authentication Experiences', () => {
     expect(screen.getByPlaceholderText('name@internal.pixzora.com')).toBeInTheDocument();
     expect(screen.getByText(/Staff accounts are created exclusively by Administrators\. Self-registration is disabled\./i)).toBeInTheDocument();
     expect(screen.queryByText(/Register for Portal Access/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Show password/i })).toBeInTheDocument();
   });
 
   it('renders Client Login page with client portal guidance and register link', () => {

@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { 
-  ShieldCheck, 
-  UserCheck, 
-  Users, 
-  Plus, 
-  Search, 
-  CheckCircle2, 
-  AlertCircle, 
-  Sliders, 
-  Lock, 
+import {
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Plus,
+  Search,
+  CheckCircle2,
+  AlertCircle,
+  Sliders,
+  Lock,
   Briefcase,
   X,
   Loader2,
@@ -28,7 +28,7 @@ import { useAuthStore } from '../stores/authStore.js';
 
 export const AdminSettingsPage = ({ defaultTab }) => {
   const { user, setRole } = useAuthStore();
-  const isAdmin = ['SUPER_ADMIN', 'ADMIN'].includes(user?.globalRole);
+  const isAdmin = ['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER'].includes(user?.globalRole);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = defaultTab || searchParams.get('tab') || 'team';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -249,11 +249,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`p-4 rounded-xl border flex items-center gap-3 shadow-md animate-in fade-in duration-200 ${
-            toastMessage.isError
+          className={`p-4 rounded-xl border flex items-center gap-3 shadow-md animate-in fade-in duration-200 ${toastMessage.isError
               ? 'bg-rose-50 border-rose-200 text-rose-900'
               : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-          }`}
+            }`}
         >
           {toastMessage.isError ? (
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
@@ -320,11 +319,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
       <div className="border-b border-slate-200 flex items-center gap-6 text-sm font-medium text-slate-500">
         <button
           onClick={() => setActiveTab('team')}
-          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'team'
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${activeTab === 'team'
               ? 'border-brand-600 text-brand-600 font-semibold'
               : 'border-transparent hover:text-slate-800'
-          }`}
+            }`}
         >
           <Users className="w-4 h-4" />
           <span>Team & Staff Roles</span>
@@ -332,11 +330,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
 
         <button
           onClick={() => setActiveTab('pending')}
-          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'pending'
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${activeTab === 'pending'
               ? 'border-brand-600 text-brand-600 font-semibold'
               : 'border-transparent hover:text-slate-800'
-          }`}
+            }`}
         >
           <UserCheck className="w-4 h-4" />
           <span>Pending Client Approvals</span>
@@ -349,11 +346,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
 
         <button
           onClick={() => setActiveTab('matrix')}
-          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'matrix'
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${activeTab === 'matrix'
               ? 'border-brand-600 text-brand-600 font-semibold'
               : 'border-transparent hover:text-slate-800'
-          }`}
+            }`}
         >
           <Lock className="w-4 h-4" />
           <span>Role Permissions Matrix</span>
@@ -361,11 +357,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
 
         <button
           onClick={() => setActiveTab('workspace')}
-          className={`pb-3 border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'workspace'
+          className={`pb-3 border-b-2 transition flex items-center gap-2 ${activeTab === 'workspace'
               ? 'border-brand-600 text-brand-600 font-semibold'
               : 'border-transparent hover:text-slate-800'
-          }`}
+            }`}
         >
           <Sliders className="w-4 h-4" />
           <span>Workspace Preferences</span>
@@ -424,7 +419,7 @@ export const AdminSettingsPage = ({ defaultTab }) => {
             ) : (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-500 font-medium">
                 <Lock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Staff provisioning restricted to Administrators</span>
+                <span>Team provisioning restricted to Admins & Project Managers</span>
               </div>
             )}
           </div>
@@ -530,11 +525,10 @@ export const AdminSettingsPage = ({ defaultTab }) => {
                           </select>
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${
-                            m.status === 'ACTIVE'
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${m.status === 'ACTIVE'
                               ? 'text-emerald-600 bg-emerald-50 border-emerald-200'
                               : 'text-amber-600 bg-amber-50 border-amber-200'
-                          }`}>
+                            }`}>
                             {m.status || 'Active'}
                           </span>
                         </td>

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 
 describe('Project API Endpoints (/api/v1/projects)', () => {
   const app = createApp();
@@ -62,5 +64,52 @@ describe('Project API Endpoints (/api/v1/projects)', () => {
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('blocks non-PM/non-admin (e.g. DEVELOPER) from creating or deleting projects', async () => {
+    const devToken = jwt.sign(
+      { sub: 'usr_dev_test', email: 'dev@pixzora.com', globalRole: 'DEVELOPER', userType: 'INTERNAL' },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    const createRes = await request(app)
+      .post('/api/v1/projects')
+      .set('Authorization', `Bearer ${devToken}`)
+      .send({ name: 'Unauthorized Project', key: `UN${Math.floor(Math.random() * 90 + 10)}` });
+
+    expect(createRes.status).toBe(403);
+    expect(createRes.body.error.code).toBe('FORBIDDEN_PM_OR_ADMIN_ONLY');
+
+    const delRes = await request(app)
+      .delete('/api/v1/projects/any_id')
+      .set('Authorization', `Bearer ${devToken}`);
+
+    expect(delRes.status).toBe(403);
+    expect(delRes.body.error.code).toBe('FORBIDDEN_PM_OR_ADMIN_ONLY');
+  });
+
+  it('allows PROJECT_MANAGER to create and delete a project', async () => {
+    const pmToken = jwt.sign(
+      { sub: 'usr_pm_test', email: 'pm@pixzora.com', globalRole: 'PROJECT_MANAGER', userType: 'INTERNAL' },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    const key = `PM${Math.floor(Math.random() * 900 + 100)}`;
+    const createRes = await request(app)
+      .post('/api/v1/projects')
+      .set('Authorization', `Bearer ${pmToken}`)
+      .send({ name: 'PM Managed Project', key });
+
+    expect(createRes.status).toBe(201);
+    const projectId = createRes.body.data.id || createRes.body.data._id;
+
+    const delRes = await request(app)
+      .delete(`/api/v1/projects/${projectId}`)
+      .set('Authorization', `Bearer ${pmToken}`);
+
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.success).toBe(true);
   });
 });
